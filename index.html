@@ -70,6 +70,21 @@
   .profile-menu button.danger{color:#dc2626;}
   .profile-menu hr{border:none;border-top:1px solid var(--line);margin:6px 0;}
 
+  /* Nav dropdown ("Administrator" submenu) */
+  .nav-dropdown{position:relative;display:inline-block;}
+  .nav-dropdown-menu{
+    position:absolute;top:calc(100% + 8px);left:0;background:#fff;color:var(--ink);
+    border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.18);border:1px solid var(--line);
+    min-width:200px;padding:6px;display:none;z-index:60;
+  }
+  .nav-dropdown-menu.show{display:block;}
+  .nav-dropdown-menu a{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:9px 12px;font-size:13.5px;font-weight:500;color:#374151;text-decoration:none;
+    border-radius:8px;background:none;
+  }
+  .nav-dropdown-menu a:hover{background:#f3f4f6;}
+
   /* Profile / settings modal form */
   .form-row{margin-bottom:14px;}
   .form-row label{display:block;font-size:12.5px;font-weight:600;color:#374151;margin-bottom:5px;}
@@ -481,13 +496,18 @@
   <div class="brand"><span class="logo">🗂️</span> ER System</div>
   <nav class="navlinks">
     <a href="#" class="active" id="navDashboard" onclick="showPage('dashboard');return false;">Dashboard</a>
-    <a href="#" id="navUpload" onclick="openUploadModal();return false;">Upload Data</a>
     <a href="#" id="navReports" onclick="showPage('reports');return false;">Reports</a>
-    <a href="#" id="navAudit" onclick="showPage('audit');return false;">Audit Log</a>
-    <a href="#" id="navApprovals" onclick="showPage('approvals');return false;" style="display:none;">Approvals <span id="pendingBadge" class="pending-badge" style="display:none;"></span></a>
     <a href="#" id="navOnProcess" onclick="showPage('onprocess');return false;">ER On Process</a>
     <a href="#" id="navTodo" onclick="showPage('todo');return false;">To Do List <span id="todoBadge" class="pending-badge" style="display:none;"></span></a>
-    <a href="#" id="navSync" onclick="showPage('sync');return false;" style="display:none;">Sync Database <span id="syncPendingBadge" class="pending-badge" style="display:none;"></span></a>
+    <div class="nav-dropdown" id="navAdminWrap">
+      <a href="#" id="navAdminTrigger" onclick="toggleAdminMenu(event);return false;">Administrator <span id="adminBadge" class="pending-badge" style="display:none;"></span> ▾</a>
+      <div class="nav-dropdown-menu" id="navAdminMenu">
+        <a href="#" id="navUpload" onclick="closeAdminMenu();openUploadModal();return false;">Upload Data</a>
+        <a href="#" id="navAudit" onclick="closeAdminMenu();showPage('audit');return false;">Audit Log</a>
+        <a href="#" id="navApprovals" onclick="closeAdminMenu();showPage('approvals');return false;" style="display:none;">Approval <span id="pendingBadge" class="pending-badge" style="display:none;"></span></a>
+        <a href="#" id="navSync" onclick="closeAdminMenu();showPage('sync');return false;" style="display:none;">Sync Database <span id="syncPendingBadge" class="pending-badge" style="display:none;"></span></a>
+      </div>
+    </div>
   </nav>
   <div class="profile-wrap">
     <div class="profile" onclick="toggleProfileMenu(event)">
@@ -1745,7 +1765,16 @@ function toggleProfileMenu(e){
 function closeProfileMenu(){
   document.getElementById('profileMenu').classList.remove('show');
 }
-document.addEventListener('click', ()=> closeProfileMenu());
+
+function toggleAdminMenu(e){
+  e.stopPropagation();
+  document.getElementById('navAdminMenu').classList.toggle('show');
+}
+function closeAdminMenu(){
+  document.getElementById('navAdminMenu').classList.remove('show');
+}
+
+document.addEventListener('click', ()=>{ closeProfileMenu(); closeAdminMenu(); });
 
 function openProfileModal(){
   document.getElementById('pfName').value = currentUser.name;
@@ -1930,6 +1959,10 @@ function applyRolePermissions(){
   document.getElementById('navSync').style.display = perms.syncDatabase ? '' : 'none';
   document.getElementById('navOnProcess').style.display = perms.onProcess ? '' : 'none';
   document.getElementById('navTodo').style.display = perms.todoList ? '' : 'none';
+  // Menu "Administrator" hanya tampil kalau role ini punya akses ke MINIMAL SATU sub-menunya
+  // (Upload Data / Audit Log / Approval / Sync Database) — isinya sendiri tetap difilter per item di atas.
+  const hasAdminAccess = perms.uploadData || perms.auditLog || perms.approvals || perms.syncDatabase;
+  document.getElementById('navAdminWrap').style.display = hasAdminAccess ? '' : 'none';
 
   const landing = perms.dashboard ? 'dashboard' : perms.reports ? 'reports' : perms.uploadData ? 'dashboard' : perms.approvals ? 'approvals' : 'dashboard';
   showPage(landing);
@@ -1948,6 +1981,21 @@ async function updatePendingBadge(){
   const pending = accountsCache.filter(a=>a.status === 'Pending').length;
   const badge = document.getElementById('pendingBadge');
   if(pending > 0){ badge.style.display = 'inline-block'; badge.textContent = pending; }
+  else { badge.style.display = 'none'; }
+  refreshAdminBadge();
+}
+
+// Badge gabungan di menu "Administrator" — total pending dari Approval + Sync Database,
+// supaya tetap kelihatan tanpa harus buka submenu-nya dulu.
+function refreshAdminBadge(){
+  const p = document.getElementById('pendingBadge');
+  const s = document.getElementById('syncPendingBadge');
+  const pCount = (p && p.style.display !== 'none') ? (Number(p.textContent) || 0) : 0;
+  const sCount = (s && s.style.display !== 'none') ? (Number(s.textContent) || 0) : 0;
+  const total = pCount + sCount;
+  const badge = document.getElementById('adminBadge');
+  if(!badge) return;
+  if(total > 0){ badge.style.display = 'inline-block'; badge.textContent = total; }
   else { badge.style.display = 'none'; }
 }
 
@@ -3113,6 +3161,7 @@ async function updateSyncPendingBadge(){
     const badge = document.getElementById('syncPendingBadge');
     if(count > 0){ badge.style.display = 'inline-block'; badge.textContent = count; }
     else { badge.style.display = 'none'; }
+    refreshAdminBadge();
   }catch(err){ /* diamkan kalau gagal, tidak kritikal */ }
 }
 
@@ -3285,6 +3334,7 @@ function showPage(page){
   document.getElementById('navSync').classList.toggle('active', page === 'sync');
   document.getElementById('navOnProcess').classList.toggle('active', page === 'onprocess');
   document.getElementById('navTodo').classList.toggle('active', page === 'todo');
+  document.getElementById('navAdminTrigger').classList.toggle('active', ['audit','approvals','sync'].includes(page));
   if(page === 'reports') generateReport();
   if(page === 'audit') applyAuditFilters();
   if(page === 'approvals') renderApprovals();
