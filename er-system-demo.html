@@ -1,0 +1,3628 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>ER System — Employee Requisition Management (DEMO)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --navy:#1e3a8a;
+    --navy-dark:#16306e;
+    --blue:#3b6fd8;
+    --blue-light:#eaf0fd;
+    --amber:#f5a623;
+    --green:#22a35e;
+    --red:#e5484d;
+    --purple:#8b5cf6;
+    --ink:#1f2530;
+    --muted:#6b7280;
+    --line:#e6e9f0;
+    --bg:#f4f6fb;
+    --card:#ffffff;
+    --radius:14px;
+    font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);}
+
+  /* Top bar */
+  .topbar{
+    background:linear-gradient(90deg,var(--navy),var(--navy-dark));
+    color:#fff;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 28px;height:60px;
+    position:sticky;top:0;z-index:20;
+    box-shadow:0 2px 10px rgba(20,30,70,.15);
+  }
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:.2px;}
+  .brand .logo{
+    width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.15);
+    display:flex;align-items:center;justify-content:center;font-size:15px;
+  }
+  .navlinks{display:flex;gap:6px;}
+  .navlinks a{
+    color:rgba(255,255,255,.85);text-decoration:none;font-size:14px;font-weight:500;
+    padding:8px 14px;border-radius:8px;transition:.15s;
+  }
+  .navlinks a.active,.navlinks a:hover{background:rgba(255,255,255,.14);color:#fff;}
+  .profile{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;cursor:pointer;position:relative;}
+  .avatar{width:30px;height:30px;border-radius:50%;background:#fff;color:var(--navy);
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex:none;}
+
+  /* Profile dropdown */
+  .profile-wrap{position:relative;}
+  .profile-menu{
+    position:absolute;top:calc(100% + 10px);right:0;background:#fff;color:var(--ink);
+    border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.18);border:1px solid var(--line);
+    width:230px;padding:8px;display:none;z-index:60;
+  }
+  .profile-menu.show{display:block;}
+  .profile-menu-head{padding:10px 12px 12px;border-bottom:1px solid var(--line);margin-bottom:6px;}
+  .profile-menu-head .pm-name{font-weight:700;font-size:14px;color:#111827;}
+  .profile-menu-head .pm-role{font-size:12px;color:var(--muted);margin-top:2px;}
+  .profile-menu-head .pm-email{font-size:11.5px;color:var(--muted);margin-top:2px;word-break:break-all;}
+  .profile-menu button{
+    width:100%;text-align:left;background:none;border:none;padding:9px 12px;font-size:13.5px;
+    border-radius:8px;cursor:pointer;color:#374151;display:flex;align-items:center;gap:8px;
+  }
+  .profile-menu button:hover{background:#f3f4f6;}
+  .profile-menu button.danger{color:#dc2626;}
+  .profile-menu hr{border:none;border-top:1px solid var(--line);margin:6px 0;}
+
+  /* Profile / settings modal form */
+  .form-row{margin-bottom:14px;}
+  .form-row label{display:block;font-size:12.5px;font-weight:600;color:#374151;margin-bottom:5px;}
+  .form-row input[type=text],.form-row input[type=email],.form-row select{
+    width:100%;padding:9px 12px;border-radius:8px;border:1px solid var(--line);font-size:13.5px;color:#1f2937;
+  }
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .avatar-edit{display:flex;align-items:center;gap:14px;margin-bottom:16px;}
+  .avatar-edit .avatar{width:52px;height:52px;font-size:19px;background:var(--blue-light);color:var(--navy);}
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f2f3f7;}
+  .toggle-row:last-child{border-bottom:none;}
+  .toggle-row .tr-label{font-size:13.5px;color:#374151;font-weight:600;}
+  .toggle-row .tr-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+  .switch{position:relative;width:40px;height:22px;flex:none;}
+  .switch input{opacity:0;width:0;height:0;}
+  .switch .slider{position:absolute;inset:0;background:#d1d5db;border-radius:20px;cursor:pointer;transition:.15s;}
+  .switch .slider:before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s;}
+  .switch input:checked + .slider{background:var(--blue);}
+  .switch input:checked + .slider:before{transform:translateX(18px);}
+
+  /* Auth gate: Login / Register */
+  .auth-gate{
+    display:flex;position:fixed;inset:0;background:linear-gradient(135deg,#1e3a8a,#0f1f4d);
+    align-items:center;justify-content:center;z-index:300;padding:20px;
+  }
+  .auth-card{
+    background:#fff;border-radius:16px;width:100%;max-width:440px;max-height:92vh;overflow-y:auto;
+    padding:30px 32px;box-shadow:0 24px 60px rgba(0,0,0,.35);
+  }
+  .auth-brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:var(--navy);margin-bottom:18px;}
+  .auth-brand .logo{
+    width:32px;height:32px;border-radius:8px;background:var(--blue-light);
+    display:flex;align-items:center;justify-content:center;font-size:16px;
+  }
+  .auth-card h2{margin:0 0 4px;font-size:20px;color:#111827;}
+  .auth-sub{margin:0 0 18px;color:var(--muted);font-size:13px;}
+  .auth-btn{width:100%;padding:11px;font-size:14px;margin-top:4px;}
+  .auth-switch{text-align:center;margin-top:16px;font-size:13px;color:var(--muted);}
+  .auth-switch a{color:var(--blue);font-weight:600;text-decoration:none;}
+  .auth-switch a:hover{text-decoration:underline;}
+  .auth-hint{margin-top:16px;font-size:11.5px;color:#9ca3af;text-align:center;line-height:1.6;}
+
+  .pending-badge{
+    background:#e5484d;color:#fff;font-size:10.5px;font-weight:700;border-radius:20px;
+    padding:1px 7px;margin-left:4px;vertical-align:middle;
+  }
+
+  .wrap{max-width:1280px;margin:0 auto;padding:26px 28px 60px;}
+  body.compact-rows tbody td{padding:6px 10px;font-size:12.5px;}
+  body.compact-rows thead th{padding:7px 10px;}
+  h1.page-title{font-size:24px;margin:0 0 20px;color:#111827;}
+
+  .grid-top{display:grid;grid-template-columns:2.4fr 1fr;gap:20px;margin-bottom:20px;align-items:start;}
+  .card{background:var(--card);border-radius:var(--radius);border:1px solid var(--line);
+    box-shadow:0 1px 3px rgba(20,30,70,.04);padding:20px;}
+  .card h3{margin:0 0 16px;font-size:15px;color:#374151;display:flex;align-items:center;gap:8px;}
+
+  .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+  .stat{
+    border-radius:12px;padding:16px 16px;color:#fff;display:flex;flex-direction:column;gap:6px;
+    position:relative;overflow:hidden;cursor:default;transition:transform .15s;
+  }
+  .stat:hover{transform:translateY(-2px);}
+  .stat .num{font-size:26px;font-weight:800;}
+  .stat .lbl{font-size:12.5px;opacity:.95;font-weight:600;}
+  .stat.blue{background:linear-gradient(135deg,#3b6fd8,#2b57b8);}
+  .stat.amber{background:linear-gradient(135deg,#f7b955,#e79614);}
+  .stat.green{background:linear-gradient(135deg,#34c17e,#1a9d5c);}
+  .stat.red{background:linear-gradient(135deg,#ef6b6f,#dd3b41);}
+
+  .updates-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;}
+  .updates-list li{display:flex;gap:10px;font-size:13.5px;align-items:flex-start;}
+  .dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex:none;}
+  .dot.closed{background:var(--green);}
+  .dot.waiting{background:var(--amber);}
+  .dot.updated{background:var(--blue);}
+  .dot.rejected{background:var(--red);}
+  .dot.new{background:var(--purple);}
+  .upd-text b{color:#111827;}
+  .upd-status{font-weight:700;}
+  .upd-status.rejected{color:var(--red);}
+  .upd-status.waiting{color:var(--amber);}
+
+  /* Aktivitas Terbaru - Detail (activity feed) */
+  .activity-head-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  .activity-head-icons{display:flex;gap:6px;}
+  .icon-btn{border:1px solid var(--line);background:#fff;border-radius:7px;width:26px;height:26px;
+    font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#6b7280;}
+  .icon-btn:hover{background:#f3f4f6;}
+  .activity-feed{display:flex;flex-direction:column;gap:0;overflow-y:auto;padding-right:4px;max-height:320px;}
+  .activity-item{padding:10px 0;border-bottom:1px solid #f0f1f5;}
+  .activity-item:last-child{border-bottom:none;padding-bottom:0;}
+  .activity-item:first-child{padding-top:0;}
+  .activity-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+  .activity-head-left{font-size:12px;color:#4b5563;}
+  .activity-head-left b{font-weight:800;}
+  .activity-accent{font-weight:700;}
+  .activity-sep{color:#c7cbd6;margin:0 4px;}
+  .activity-time{color:var(--muted);}
+  .activity-code{font-weight:700;color:#6b7280;letter-spacing:.02em;font-size:11px;}
+  .activity-actor{display:flex;align-items:center;gap:6px;font-size:11.5px;color:#374151;font-weight:600;white-space:nowrap;flex:none;}
+  .activity-actor .avatar-sm{width:20px;height:20px;border-radius:50%;background:var(--blue-light);color:var(--navy);
+    display:flex;align-items:center;justify-content:center;font-size:10px;flex:none;}
+  .activity-body{font-size:12.5px;color:#374151;margin-top:4px;line-height:1.55;}
+  .activity-body b{color:#111827;}
+  .activity-pill{display:inline-block;background:#eef1f8;color:#4b5563;font-size:11px;font-weight:600;
+    padding:2px 8px;border-radius:20px;margin-left:4px;white-space:nowrap;}
+
+  .grid-charts{display:grid;grid-template-columns:1fr 1.3fr;gap:20px;margin-bottom:20px;align-items:start;}
+  .legend{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:14px;font-size:12.5px;color:#4b5563;}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .legend i{width:9px;height:9px;border-radius:50%;display:inline-block;}
+
+  /* Recruitment funnel */
+  .funnel-container{display:flex;align-items:flex-start;gap:24px;padding:10px 4px;}
+  .funnel-graphic{width:42%;flex:none;display:flex;flex-direction:column;filter:drop-shadow(0 3px 6px rgba(20,30,70,.08));}
+  .funnel-seg{
+    height:32px;position:relative;display:flex;align-items:center;justify-content:center;
+    border-bottom:2px solid #fff;
+  }
+  .funnel-seg:last-child{border-bottom:none;}
+  .funnel-seg .funnel-value{font-size:15px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);z-index:2;}
+  .funnel-stats{flex:1;display:flex;flex-direction:column;min-width:0;}
+  .funnel-stat-row{height:32px;display:flex;align-items:center;gap:10px;}
+  .funnel-stat-row .funnel-num{font-size:16px;font-weight:800;min-width:30px;flex:none;}
+  .funnel-stat-row .funnel-label{font-size:12px;color:#374151;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .funnel-stat-row .funnel-arrow{flex:1;min-width:16px;height:1px;background:#dde1ec;position:relative;}
+  .funnel-stat-row .funnel-arrow::after{
+    content:'';position:absolute;right:-1px;top:50%;transform:translateY(-50%);
+    border:4px solid transparent;border-left-color:#c3c9db;
+  }
+
+  /* Table card */
+  .table-card{background:var(--card);border-radius:var(--radius);border:1px solid var(--line);
+    box-shadow:0 1px 3px rgba(20,30,70,.04);padding:20px;}
+  .table-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;}
+  .table-head h3{margin:0;font-size:16px;}
+  .btn{border:none;border-radius:8px;padding:9px 14px;font-size:13px;font-weight:600;
+    display:inline-flex;align-items:center;gap:6px;cursor:pointer;transition:.15s;}
+  .btn-green{background:#1f9d55;color:#fff;}
+  .btn-green:hover{background:#188046;}
+  .btn-outline{background:#fff;border:1px solid var(--line);color:#374151;}
+  .btn-outline:hover{background:#f3f4f6;}
+  .export-group{display:flex;gap:8px;}
+
+  .filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
+  .filters select,.filters input{
+    padding:8px 12px;border-radius:8px;border:1px solid var(--line);font-size:13px;color:#374151;background:#fff;min-width:140px;
+  }
+  .filters .btn-filter{background:var(--blue);color:#fff;}
+  .filters .btn-filter:hover{background:#2b57b8;}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  thead th{
+    text-align:left;color:#6b7280;font-weight:600;font-size:12.5px;text-transform:uppercase;letter-spacing:.03em;
+    padding:10px 12px;border-bottom:1px solid var(--line);
+  }
+  tbody td{padding:12px;border-bottom:1px solid #f0f1f5;color:#1f2937;}
+  tbody tr:hover{background:#fafbff;}
+  .badge{padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700;display:inline-block;}
+  .badge.Open{background:#dcfce7;color:#15803d;}
+  .badge.Waiting{background:#fef3c7;color:#b45309;}
+  .badge.Rejected{background:#fee2e2;color:#b91c1c;}
+  .badge.Closed{background:#dbeafe;color:#1d4ed8;}
+  .no-results{text-align:center;color:var(--muted);padding:26px;}
+
+  .pagination{
+    display:flex;align-items:center;justify-content:center;gap:14px;
+    padding:14px 0 4px;font-size:13px;color:#4b5563;
+  }
+  .pagination .page-btn{
+    border:1px solid var(--line);background:#fff;color:#374151;
+    padding:6px 14px;border-radius:8px;font-size:12.5px;font-weight:600;cursor:pointer;transition:.15s;
+  }
+  .pagination .page-btn:hover:not(:disabled){background:#f3f4f6;border-color:#c6cede;}
+  .pagination .page-btn:disabled{opacity:.4;cursor:not-allowed;}
+  .pagination .page-info{font-weight:600;color:#6b7280;white-space:nowrap;}
+
+  @media (max-width:960px){
+    .grid-top,.grid-charts{grid-template-columns:1fr;}
+    .stats-row{grid-template-columns:repeat(2,1fr);}
+    .navlinks{display:none;}
+  }
+
+  /* Upload modal */
+  .modal-overlay{
+    display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);
+    align-items:center;justify-content:center;z-index:100;padding:20px;
+  }
+  .modal-overlay.show{display:flex;}
+  .modal{
+    background:#fff;border-radius:16px;width:100%;max-width:640px;max-height:88vh;
+    display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(15,23,42,.3);
+  }
+  .modal-header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:18px 22px;border-bottom:1px solid var(--line);
+  }
+  .modal-header h3{margin:0;font-size:17px;color:#111827;}
+  .modal-close{background:none;border:none;font-size:20px;color:#6b7280;cursor:pointer;line-height:1;padding:4px;}
+  .modal-close:hover{color:#111827;}
+  .modal-body{padding:20px 22px;overflow-y:auto;}
+  .modal-footer{
+    padding:16px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px;
+  }
+
+  .dropzone{
+    border:2px dashed #c6cede;border-radius:12px;padding:34px 20px;text-align:center;
+    color:var(--muted);cursor:pointer;transition:.15s;background:#fafbff;
+  }
+  .dropzone.drag{border-color:var(--blue);background:var(--blue-light);color:var(--navy);}
+  .dropzone .dz-icon{font-size:30px;margin-bottom:8px;}
+  .dropzone .dz-main{font-size:14px;font-weight:600;color:#374151;margin-bottom:4px;}
+  .dropzone .dz-sub{font-size:12.5px;}
+  .dropzone input{display:none;}
+
+  .template-note{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    margin-top:12px;font-size:12.5px;color:var(--muted);flex-wrap:wrap;
+  }
+  .template-note a{color:var(--blue);text-decoration:none;font-weight:600;}
+  .template-note a:hover{text-decoration:underline;}
+
+  .upload-status{margin-top:14px;font-size:13px;padding:10px 12px;border-radius:8px;display:none;}
+  .upload-status.info{display:block;background:#eaf0fd;color:#1d4ed8;}
+  .upload-status.error{display:block;background:#fee2e2;color:#b91c1c;}
+  .upload-status.success{display:block;background:#dcfce7;color:#15803d;}
+
+  .preview-wrap{margin-top:16px;}
+
+  /* ER On Process — detail per tahap */
+  .op-stage{border:1px solid var(--line);border-radius:10px;margin-bottom:12px;overflow:hidden;}
+  .op-stage-head{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:10px 14px;background:#f8f9fc;border-bottom:1px solid var(--line);flex-wrap:wrap;
+  }
+  .op-stage-head.op-current{background:var(--blue-light);}
+  .op-stage-title{font-weight:700;font-size:13.5px;color:#111827;}
+  .op-stage-pic{display:flex;align-items:center;gap:6px;font-size:12px;}
+  .op-stage-pic select{padding:5px 8px;border-radius:6px;border:1px solid var(--line);font-size:12px;max-width:170px;}
+  .op-activity-row{
+    display:flex;align-items:center;gap:10px;padding:8px 14px;
+    border-bottom:1px solid #f2f3f7;flex-wrap:wrap;
+  }
+  .op-activity-row:last-child{border-bottom:none;}
+  .op-activity-name{flex:1;min-width:180px;font-size:12.5px;color:#374151;}
+  .op-activity-row input[type=date]{padding:5px 8px;border-radius:6px;border:1px solid var(--line);font-size:12px;}
+  .op-activity-pic-btn{
+    border:none;background:none;color:var(--blue);font-size:11px;cursor:pointer;
+    text-decoration:underline;white-space:nowrap;
+  }
+  .op-remove-pic-btn, .op-remove-date-btn{
+    border:none;background:none;color:#c8524f;font-size:12px;cursor:pointer;padding:2px 4px;
+    opacity:.7;
+  }
+  .op-remove-pic-btn:hover, .op-remove-date-btn:hover{opacity:1;}
+  .op-mini-status{
+    font-size:9.5px;font-weight:700;padding:1px 7px;border-radius:20px;white-space:nowrap;
+  }
+  .op-mini-assigned{background:#eef1f8;color:#4b5563;}
+  .op-mini-in-progress{background:#fef3c7;color:#92650a;}
+  .op-mini-done{background:#dcfce7;color:#15803d;}
+  .op-stage-badge{
+    font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:20px;
+    background:var(--blue-light);color:var(--navy);
+  }
+  .todo-item{
+    display:flex;align-items:center;gap:14px;padding:14px 4px;border-bottom:1px solid var(--line);
+    cursor:pointer;transition:background .15s;
+  }
+  .todo-item:hover{background:#fafbff;}
+  .todo-item:last-child{border-bottom:none;}
+  .todo-item.todo-done{opacity:.6;}
+  .todo-check{flex:none;}
+  .todo-check button{
+    width:26px;height:26px;border-radius:50%;border:2px solid var(--line);background:#fff;
+    cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;color:#9ca3af;
+  }
+  .todo-check button:hover{border-color:var(--green);color:var(--green);}
+  .todo-check button.todo-checked{background:var(--green);border-color:var(--green);color:#fff;cursor:default;}
+  .todo-body{flex:1;min-width:0;}
+  .todo-title{font-size:13.5px;font-weight:700;color:#111827;}
+  .todo-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+  .todo-meta{display:flex;align-items:center;gap:8px;flex:none;}
+  .todo-detail-row{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:10px 0;border-bottom:1px solid #f0f1f5;font-size:13.5px;
+  }
+  .todo-detail-row:last-child{border-bottom:none;}
+  .todo-detail-date{color:var(--muted);font-size:12px;}
+  .preview-wrap h4{margin:0 0 8px;font-size:13px;color:#374151;}
+  .preview-table-scroll{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;}
+  table.preview-table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  table.preview-table th{
+    position:sticky;top:0;background:#f8f9fc;text-align:left;padding:8px 10px;
+    border-bottom:1px solid var(--line);color:#6b7280;font-weight:600;
+  }
+  table.preview-table td{padding:7px 10px;border-bottom:1px solid #f2f3f7;color:#1f2937;}
+  table.preview-table tr.row-invalid td{background:#fff5f5;color:#b91c1c;}
+  .file-chip{
+    display:inline-flex;align-items:center;gap:8px;background:#f3f4f6;border-radius:8px;
+    padding:6px 10px;font-size:12.5px;color:#374151;margin-top:10px;
+  }
+  .file-chip button{border:none;background:none;color:#9ca3af;cursor:pointer;font-size:14px;}
+  .btn-primary{background:var(--blue);color:#fff;}
+  .btn-primary:hover{background:#2b57b8;}
+  .btn-primary:disabled{background:#a9b8de;cursor:not-allowed;}
+
+  /* Reports page */
+  .page-subtitle{margin:-12px 0 20px;color:var(--muted);font-size:13.5px;}
+  .date-label{display:flex;align-items:center;gap:6px;font-size:13px;color:#4b5563;font-weight:600;}
+  .date-label input{padding:7px 10px;border-radius:8px;border:1px solid var(--line);font-size:13px;}
+  .stats-row-5{grid-template-columns:repeat(5,1fr);}
+  .range-tag{font-size:11.5px;font-weight:600;color:var(--muted);background:#f3f4f6;padding:3px 9px;border-radius:20px;margin-left:8px;vertical-align:middle;}
+
+  @media (max-width:960px){
+    .stats-row-5{grid-template-columns:repeat(2,1fr);}
+  }
+
+  @media print{
+    .topbar, .filters, .export-group, .page-subtitle{display:none !important;}
+    body{background:#fff;}
+    .table-card,.card{box-shadow:none;border:1px solid #ddd;}
+    .wrap{padding:0;}
+  }
+</style>
+</head>
+<body>
+<div style="position:sticky;top:0;z-index:500;background:#111827;color:#fff;text-align:center;font-size:12.5px;padding:7px 12px;font-family:sans-serif;">
+  🧪 <b>DEMO MODE</b> — Semua data pada halaman ini adalah data contoh (dummy), berjalan sepenuhnya di browser Anda. Tidak ada server/database sungguhan yang terhubung, dan data akan reset setiap kali halaman ini dimuat ulang.
+</div>
+
+<!-- Auth Gate: Login / Create Account -->
+<div id="authGate" class="auth-gate">
+  <div class="auth-card">
+    <div class="auth-brand"><span class="logo">🗂️</span> ER System</div>
+
+    <!-- Login form -->
+    <div id="loginView">
+      <h2>Sign In</h2>
+      <p class="auth-sub">Access your Employee Requisition dashboard.</p>
+      <div class="form-row">
+        <label>Email</label>
+        <input type="text" id="loginEmail" placeholder="name@company.com">
+      </div>
+      <div class="form-row">
+        <label>Password</label>
+        <input type="password" id="loginPassword" placeholder="••••••••">
+      </div>
+      <div class="upload-status" id="loginStatus"></div>
+      <button class="btn btn-primary auth-btn" onclick="doLogin()">Sign In</button>
+      <div class="auth-switch">Don't have an account? <a href="#" onclick="showAuthView('register');return false;">Create one</a></div>
+      <div class="auth-hint" style="line-height:1.9;">
+        <b>Demo accounts</b> (password sama untuk semua: <b>demo123</b>)<br>
+        Super Admin — <b>superadmin@demo.com</b><br>
+        HR Administrator — <b>hr.admin@demo.com</b><br>
+        HR Staff — <b>hr.staff@demo.com</b><br>
+        Recruiter — <b>recruiter@demo.com</b><br>
+        Hiring Manager — <b>hiring.manager@demo.com</b>
+      </div>
+    </div>
+
+    <!-- Register form -->
+    <div id="registerView" style="display:none;">
+      <h2>Create New Account</h2>
+      <p class="auth-sub">Your account will need approval from a Super Admin before you can sign in.</p>
+      <div class="form-row">
+        <label>Full Name</label>
+        <input type="text" id="regName" placeholder="e.g. Siti Rahma">
+      </div>
+      <div class="form-row">
+        <label>Email</label>
+        <input type="text" id="regEmail" placeholder="name@company.com">
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Password</label>
+          <input type="password" id="regPassword" placeholder="••••••••">
+        </div>
+        <div class="form-row">
+          <label>Confirm Password</label>
+          <input type="password" id="regPassword2" placeholder="••••••••">
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Department</label>
+          <input type="text" id="regDept" placeholder="e.g. Human Resources">
+        </div>
+        <div class="form-row">
+          <label>Requested Access Level</label>
+          <select id="regRole">
+            <option>HR Staff</option>
+            <option>HR Administrator</option>
+            <option>Recruiter</option>
+            <option>Hiring Manager</option>
+          </select>
+        </div>
+      </div>
+      <div class="upload-status" id="registerStatus"></div>
+      <button class="btn btn-primary auth-btn" onclick="doRegister()">Submit for Approval</button>
+      <div class="auth-switch">Already have an account? <a href="#" onclick="showAuthView('login');return false;">Sign in</a></div>
+    </div>
+  </div>
+</div>
+
+<div id="appRoot" style="display:none;">
+<div class="topbar">
+  <div class="brand"><span class="logo">🗂️</span> ER System</div>
+  <nav class="navlinks">
+    <a href="#" class="active" id="navDashboard" onclick="showPage('dashboard');return false;">Dashboard</a>
+    <a href="#" id="navUpload" onclick="openUploadModal();return false;">Upload Data</a>
+    <a href="#" id="navReports" onclick="showPage('reports');return false;">Reports</a>
+    <a href="#" id="navAudit" onclick="showPage('audit');return false;">Audit Log</a>
+    <a href="#" id="navApprovals" onclick="showPage('approvals');return false;" style="display:none;">Approvals <span id="pendingBadge" class="pending-badge" style="display:none;"></span></a>
+    <a href="#" id="navOnProcess" onclick="showPage('onprocess');return false;">ER On Process</a>
+    <a href="#" id="navTodo" onclick="showPage('todo');return false;">To Do List <span id="todoBadge" class="pending-badge" style="display:none;"></span></a>
+    <a href="#" id="navSync" onclick="showPage('sync');return false;" style="display:none;">Sync Database <span id="syncPendingBadge" class="pending-badge" style="display:none;"></span></a>
+  </nav>
+  <div class="profile-wrap">
+    <div class="profile" onclick="toggleProfileMenu(event)">
+      <div class="avatar" id="topAvatar">HR</div>
+      <span id="topName">HR Admin</span> ▾
+    </div>
+    <div class="profile-menu" id="profileMenu">
+      <div class="profile-menu-head">
+        <div class="pm-name" id="pmName">HR Admin</div>
+        <div class="pm-role" id="pmRole">HR Administrator</div>
+        <div class="pm-email" id="pmEmail">hr.admin@company.com</div>
+      </div>
+      <button onclick="openProfileModal();closeProfileMenu();">👤 My Profile</button>
+      <button onclick="openSettingsModal();closeProfileMenu();">⚙️ Account Settings</button>
+      <hr>
+      <button class="danger" onclick="doLogout();closeProfileMenu();">🚪 Log Out</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+<div id="dashboardPage">
+  <h1 class="page-title">Employee Requisition Management</h1>
+
+  <div class="card" style="margin-bottom:20px;">
+    <h3>📊 Quick Stats</h3>
+    <div class="stats-row">
+      <div class="stat blue"><div class="num" id="statOpen">15</div><div class="lbl">Open Requisitions</div></div>
+      <div class="stat amber"><div class="num" id="statWaiting">8</div><div class="lbl">Waiting for Approval</div></div>
+      <div class="stat green"><div class="num" id="statClosed">22</div><div class="lbl">Closed with Candidate</div></div>
+      <div class="stat red"><div class="num" id="statRejected">3</div><div class="lbl">Rejected</div></div>
+    </div>
+  </div>
+
+  <div class="grid-charts" style="grid-template-columns:3fr 2fr;">
+    <div class="card">
+      <h3>🔻 Recruitment Funnel</h3>
+      <div id="funnelWrap" class="funnel-wrap">
+        <div style="color:var(--muted);font-size:13px;padding:20px 0;text-align:center;">Loading…</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="activity-head-bar">
+        <h3 style="margin:0;">Aktivitas Terbaru - Detail</h3>
+        <div class="activity-head-icons">
+          <button class="icon-btn" title="Refresh" onclick="loadActivityFeed()">🔄</button>
+          <button class="icon-btn" title="Expand" onclick="showPage('audit')">⛶</button>
+        </div>
+      </div>
+      <div id="activityFeed" class="activity-feed">
+        <div style="color:var(--muted);font-size:13px;padding:20px 0;text-align:center;">Loading…</div>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="card" style="margin-bottom:20px;">
+    <h3>📈 Requisitions by Division</h3>
+    <canvas id="divisionChart" height="110"></canvas>
+  </div>
+
+  <div class="table-card">
+
+    <div class="table-head">
+      <h3>Employee Requisition List</h3>
+      <div class="export-group">
+        <button class="btn btn-outline" id="btnUploadInline" onclick="openUploadModal()">⬆ Upload Data</button>
+        <button class="btn btn-green" onclick="exportExcel()">⬇ Export to Excel</button>
+        <button class="btn btn-outline" onclick="downloadDashboardPDF()">⬇ Download PDF</button>
+      </div>
+    </div>
+
+    <div class="filters">
+      <input type="text" id="fPosition" placeholder="Search position...">
+      <select id="fDivision">
+        <option value="">All Divisions</option>
+        <option>IT</option><option>Finance</option><option>Marketing</option><option>Sales</option><option>Operations</option>
+      </select>
+      <select id="fStatus">
+        <option value="">All Status</option>
+        <option>Open</option><option>Waiting</option><option>Closed</option><option>Rejected</option>
+      </select>
+      <button class="btn btn-filter" onclick="applyFiltersManual()">🔍 Filter</button>
+    </div>
+
+    <table>
+      <thead>
+        <tr><th>ER No</th><th>Position</th><th>Division</th><th>Status</th><th>Location</th><th>Date</th></tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+    <div id="noResults" class="no-results" style="display:none;">No requisitions match your filters.</div>
+    <div class="pagination" id="dashboardPagination"></div>
+  </div>
+</div>
+
+<!-- Reports Page -->
+<div id="reportsPage" style="display:none;">
+  <h1 class="page-title">Reports</h1>
+  <p class="page-subtitle">Generate a requisition report by division, status and date range, then export it.</p>
+
+  <div class="card" style="margin-bottom:20px;">
+    <h3>⚙️ Report Filters</h3>
+    <div class="filters">
+      <select id="rDivision">
+        <option value="">All Divisions</option>
+        <option>IT</option><option>Finance</option><option>Marketing</option><option>Sales</option><option>Operations</option>
+      </select>
+      <select id="rStatus">
+        <option value="">All Status</option>
+        <option>Open</option><option>Waiting</option><option>Closed</option><option>Rejected</option>
+      </select>
+      <label class="date-label">From <input type="date" id="rDateFrom"></label>
+      <label class="date-label">To <input type="date" id="rDateTo"></label>
+      <button class="btn btn-filter" onclick="generateReportManual()">📊 Generate Report</button>
+      <button class="btn btn-outline" onclick="resetReport()">↺ Reset</button>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:20px;">
+    <h3>📋 Report Summary</h3>
+    <div class="stats-row stats-row-5">
+      <div class="stat" style="background:linear-gradient(135deg,#4b5563,#1f2937);"><div class="num" id="repTotal">0</div><div class="lbl">Total Requisitions</div></div>
+      <div class="stat blue"><div class="num" id="repOpen">0</div><div class="lbl">Open</div></div>
+      <div class="stat amber"><div class="num" id="repWaiting">0</div><div class="lbl">Waiting</div></div>
+      <div class="stat green"><div class="num" id="repClosed">0</div><div class="lbl">Closed</div></div>
+      <div class="stat red"><div class="num" id="repRejected">0</div><div class="lbl">Rejected</div></div>
+    </div>
+  </div>
+
+  <div class="grid-charts" style="grid-template-columns:1fr;margin-bottom:20px;">
+    <div class="card">
+      <h3>📈 Report Breakdown by Division</h3>
+      <canvas id="reportChart" height="100"></canvas>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-head">
+      <h3>Report Detail <span id="repRange" class="range-tag"></span></h3>
+      <div class="export-group">
+        <button class="btn btn-green" onclick="exportReportExcel()">⬇ Export to Excel</button>
+        <button class="btn btn-outline" onclick="exportReportCSV()">⬇ Export to CSV</button>
+        <button class="btn btn-outline" onclick="printReport()">🖨 Print / Save as PDF</button>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr><th>ER No</th><th>Position</th><th>Division</th><th>Status</th><th>Location</th><th>Date</th></tr>
+      </thead>
+      <tbody id="reportTableBody"></tbody>
+    </table>
+    <div id="reportNoResults" class="no-results" style="display:none;">No requisitions match this report's filters.</div>
+    <div class="pagination" id="reportPagination"></div>
+  </div>
+</div>
+
+<!-- Audit Log Page -->
+<div id="auditPage" style="display:none;">
+  <h1 class="page-title">Audit Log</h1>
+  <p class="page-subtitle">Track uploads, exports, reports and filter actions performed in this session.</p>
+
+  <div class="card" style="margin-bottom:20px;">
+    <h3>⚙️ Log Filters</h3>
+    <div class="filters">
+      <input type="text" id="aSearch" placeholder="Search details or action...">
+      <select id="aAction">
+        <option value="">All Actions</option>
+        <option>Upload Data</option>
+        <option>Filter Table</option>
+        <option>Export</option>
+        <option>Report</option>
+        <option>System</option>
+      </select>
+      <label class="date-label">From <input type="date" id="aDateFrom"></label>
+      <label class="date-label">To <input type="date" id="aDateTo"></label>
+      <button class="btn btn-filter" onclick="applyAuditFilters()">🔍 Filter</button>
+      <button class="btn btn-outline" onclick="resetAuditFilters()">↺ Reset</button>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-head">
+      <h3>Activity History <span id="auditCount" class="range-tag"></span></h3>
+      <div class="export-group">
+        <button class="btn btn-green" onclick="exportAuditExcel()">⬇ Export to Excel</button>
+        <button class="btn btn-outline" onclick="exportAuditCSV()">⬇ Export to CSV</button>
+        <button class="btn btn-outline" onclick="clearAuditLog()">🗑 Clear Log</button>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Timestamp</th><th>User</th><th>Action</th><th>Details</th></tr>
+      </thead>
+      <tbody id="auditTableBody"></tbody>
+    </table>
+    <div id="auditNoResults" class="no-results" style="display:none;">No activity recorded yet.</div>
+    <div class="pagination" id="auditPagination"></div>
+  </div>
+</div>
+
+<!-- Approvals Page (Super Admin only) -->
+<div id="approvalsPage" style="display:none;">
+  <h1 class="page-title">User Approvals</h1>
+  <p class="page-subtitle">Review new account requests and assign access levels. Super Admin only.</p>
+
+  <div class="card" style="margin-bottom:20px;">
+    <h3>⚙️ Filter</h3>
+    <div class="filters">
+      <input type="text" id="apSearch" placeholder="Search name or email...">
+      <select id="apStatus">
+        <option value="">All Status</option>
+        <option>Pending</option>
+        <option>Approved</option>
+        <option>Rejected</option>
+      </select>
+      <button class="btn btn-filter" onclick="renderApprovals()">🔍 Filter</button>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-head">
+      <h3>Account Requests <span id="approvalsCount" class="range-tag"></span></h3>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Name</th><th>Email</th><th>Department</th><th>Requested Role</th><th>Status</th><th>Access Level</th><th>Action</th></tr>
+      </thead>
+      <tbody id="approvalsTableBody"></tbody>
+    </table>
+    <div id="approvalsNoResults" class="no-results" style="display:none;">No account requests match this filter.</div>
+    <div class="pagination" id="approvalsPagination"></div>
+  </div>
+</div>
+
+<!-- Sync Database Page -->
+<div id="syncPage" style="display:none;">
+  <h1 class="page-title">Sync Database</h1>
+  <p class="page-subtitle">Tinjau perubahan data ER hasil dari <b>Upload Data</b> yang menunggu persetujuan. Super Admin only.</p>
+
+  <div class="table-card" id="syncQueueCard">
+    <div class="table-head">
+      <h3>Approval Queue <span id="syncQueueCount" class="range-tag"></span></h3>
+      <div class="export-group">
+        <select id="syncQueueStatus" style="padding:8px 12px;border-radius:8px;border:1px solid var(--line);font-size:13px;">
+          <option value="Pending">Pending</option>
+          <option value="Approved">Approved</option>
+          <option value="Rejected">Rejected</option>
+          <option value="All">All</option>
+        </select>
+        <button class="btn btn-outline" onclick="loadSyncQueue()">🔄 Refresh</button>
+        <button class="btn btn-green" id="bulkApproveBtn" disabled onclick="bulkDecideSyncRequests('approve')">✔ Approve Selected</button>
+        <button class="btn btn-outline" id="bulkRejectBtn" disabled style="color:#dc2626;" onclick="bulkDecideSyncRequests('reject')">✕ Reject Selected</button>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:32px;"><input type="checkbox" id="syncSelectAll" onchange="toggleSelectAllSync(this.checked)"></th>
+          <th>ER No</th><th>Aksi</th><th>Perubahan</th><th>Diajukan oleh</th><th>Tanggal</th><th>Keputusan</th>
+        </tr>
+      </thead>
+      <tbody id="syncQueueBody"></tbody>
+    </table>
+    <div id="syncQueueNoResults" class="no-results" style="display:none;">No requests in this filter.</div>
+  </div>
+</div>
+
+<!-- ER On Process Page -->
+<div id="onprocessPage" style="display:none;">
+  <h1 class="page-title">ER On Process</h1>
+  <p class="page-subtitle">Daftar ER yang sedang berjalan aktif, lengkap dengan tahap saat ini (otomatis) dan PIC yang menangani.</p>
+
+  <div class="table-card">
+    <div class="table-head">
+      <h3>ER Aktif <span id="onprocessCount" class="range-tag"></span></h3>
+      <div class="export-group">
+        <button class="btn btn-outline" onclick="loadOnProcessList()">🔄 Refresh</button>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr><th>ER No</th><th>Position</th><th>Division</th><th>ER Open</th><th>Tahap Saat Ini</th><th>PIC Tahap Ini</th><th>Aksi</th></tr>
+      </thead>
+      <tbody id="onprocessTableBody"></tbody>
+    </table>
+    <div id="onprocessNoResults" class="no-results" style="display:none;">Tidak ada ER yang sedang berjalan.</div>
+    <div class="pagination" id="onprocessPagination"></div>
+  </div>
+
+  <div class="table-card" style="margin-top:20px;">
+    <div class="table-head">
+      <h3>📊 Kinerja PIC</h3>
+      <div class="export-group">
+        <button class="btn btn-outline" onclick="loadPicPerformance()">🔄 Refresh</button>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr><th>PIC</th><th>Role</th><th>Total Penugasan</th><th>Level Tahap</th><th>Level Aktivitas</th></tr>
+      </thead>
+      <tbody id="picPerformanceBody"></tbody>
+    </table>
+    <div id="picPerformanceNoResults" class="no-results" style="display:none;">Belum ada data penugasan PIC.</div>
+  </div>
+</div>
+
+<!-- To Do List Page -->
+<div id="todoPage" style="display:none;">
+  <h1 class="page-title">To Do List Saya</h1>
+  <p class="page-subtitle">Daftar tugas yang ditunjuk untukmu — checklist per-aktivitas, tersinkron langsung dengan halaman ER On Process.</p>
+
+  <div class="table-card">
+    <div class="table-head">
+      <h3>📝 Tugas Saya</h3>
+      <div class="export-group">
+        <select id="todoFilter" onchange="renderTodoList()" style="padding:8px 12px;border-radius:8px;border:1px solid var(--line);font-size:13px;">
+          <option value="open">Belum Selesai</option>
+          <option value="done">Sudah Selesai</option>
+          <option value="all">Semua</option>
+        </select>
+        <button class="btn btn-outline" onclick="loadTodoList()">🔄 Refresh</button>
+      </div>
+    </div>
+    <div id="todoListWrap"></div>
+    <div id="todoNoResults" class="no-results" style="display:none;">Tidak ada tugas untuk ditampilkan.</div>
+  </div>
+</div>
+
+<!-- ER On Process — Detail Modal -->
+<div class="modal-overlay" id="onprocessDetailOverlay">
+  <div class="modal" style="max-width:820px;">
+    <div class="modal-header">
+      <h3>📋 Detail Proses — ER <span id="opdErNo"></span></h3>
+      <button class="modal-close" onclick="closeOnProcessDetail()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="upload-status info" style="display:block;margin-bottom:16px;">
+        Tahap saat ini: <b id="opdCurrentStage">—</b> — dihitung otomatis dari aktivitas terakhir yang tanggalnya terisi.
+      </div>
+      <div id="opdStagesWrap"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeOnProcessDetail()">Tutup</button>
+      <button class="btn btn-primary" id="opdSaveBtn" onclick="saveOnProcessDates()">💾 Simpan Tanggal</button>
+    </div>
+  </div>
+</div>
+
+<!-- To Do List — Detail Modal -->
+<div class="modal-overlay" id="todoDetailOverlay">
+  <div class="modal" style="max-width:600px;">
+    <div class="modal-header">
+      <h3 id="todoModalTitle">📝 Detail Tugas</h3>
+      <button class="modal-close" onclick="closeTodoDetail()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="todoModalSub" style="color:var(--muted);font-size:13px;margin-bottom:14px;"></div>
+      <div id="todoModalBody"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeTodoDetail()">Tutup</button>
+    </div>
+  </div>
+</div>
+
+</div>
+</div>
+
+<!-- Upload Data Modal -->
+<div class="modal-overlay" id="uploadOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>⬆ Upload Data Requisition</h3>
+      <button class="modal-close" onclick="closeUploadModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+        <div class="dz-icon">📁</div>
+        <div class="dz-main">Click to browse or drag & drop a file here</div>
+        <div class="dz-sub">Supports .csv, .xlsx, .xls</div>
+        <input type="file" id="fileInput" accept=".csv,.xlsx,.xls">
+      </div>
+      <div class="template-note">
+        <span>Columns needed: <b>ER No, ER Status Updated, Position, Number Position, Name Division, Work Location, Grade, Hiring Source, ER Open (Date)</b></span>
+        <span style="display:flex;gap:14px;">
+          <a href="#" onclick="downloadTemplateExcel();return false;">Download template (.xlsx) ⬇</a>
+          <a href="#" onclick="downloadTemplate();return false;">Download template (.csv) ⬇</a>
+        </span>
+      </div>
+
+      <div id="fileChipWrap"></div>
+      <div class="upload-status" id="uploadStatus"></div>
+
+      <div class="preview-wrap" id="previewWrap" style="display:none;">
+        <h4 id="previewTitle">Preview</h4>
+        <div class="preview-table-scroll">
+          <table class="preview-table">
+            <thead>
+              <tr><th>ER No</th><th>Status</th><th>Position</th><th>Position No.</th><th>Division</th><th>Work Location</th><th>Grade</th><th>Hiring Source</th><th>ER Open</th></tr>
+            </thead>
+            <tbody id="previewBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeUploadModal()">Cancel</button>
+      <button class="btn btn-primary" id="confirmUploadBtn" disabled onclick="confirmUpload()">Add to Requisition List</button>
+    </div>
+  </div>
+</div>
+
+<!-- My Profile Modal -->
+<div class="modal-overlay" id="profileOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>👤 My Profile</h3>
+      <button class="modal-close" onclick="closeProfileModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="avatar-edit">
+        <div class="avatar" id="profileAvatarPreview">HR</div>
+        <div>
+          <div style="font-size:13px;color:var(--muted);">Avatar shows your initials automatically, based on your name.</div>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Full Name</label>
+        <input type="text" id="pfName" placeholder="e.g. Siti Rahma">
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Role</label>
+          <select id="pfRole">
+            <option>Super Admin</option>
+            <option>HR Administrator</option>
+            <option>HR Staff</option>
+            <option>Recruiter</option>
+            <option>Hiring Manager</option>
+          </select>
+          <div id="pfRoleNote" style="display:none;font-size:11.5px;color:var(--muted);margin-top:4px;">Role is managed by your Super Admin.</div>
+        </div>
+        <div class="form-row">
+          <label>Department</label>
+          <input type="text" id="pfDept" placeholder="e.g. Human Resources">
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Email</label>
+        <input type="email" id="pfEmail" placeholder="name@company.com">
+      </div>
+      <div class="upload-status info" style="display:block;">
+        Changes here update your name/role shown across the app and are recorded in the Audit Log.
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeProfileModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveProfile()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Account Settings Modal -->
+<div class="modal-overlay" id="settingsOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>⚙️ Account Settings</h3>
+      <button class="modal-close" onclick="closeSettingsModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="toggle-row">
+        <div>
+          <div class="tr-label">Notify on new requisition</div>
+          <div class="tr-sub">Show a toast when a requisition is added via upload.</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="setNotify" checked><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div class="tr-label">Auto-open Reports after generating</div>
+          <div class="tr-sub">Jump straight to results after clicking Generate Report.</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="setAutoReport" checked><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div class="tr-label">Compact table rows</div>
+          <div class="tr-sub">Reduce row height in requisition tables.</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="setCompact"><span class="slider"></span></label>
+      </div>
+      <div class="form-row" style="margin-top:14px;">
+        <label>Default Division Filter</label>
+        <select id="setDefaultDiv">
+          <option value="">All Divisions</option>
+          <option>IT</option><option>Finance</option><option>Marketing</option><option>Sales</option><option>Operations</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeSettingsModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+ *  DEMO MODE — Mock backend (menggantikan backend-php/api/*.php)
+ * ------------------------------------------------------------
+ *  File ini TIDAK terhubung ke server/database apa pun. Semua data
+ *  di bawah adalah DATA CONTOH (dummy) dan hanya hidup di memori
+ *  browser — reset total setiap kali halaman dimuat ulang.
+ *  `apiFetch()` di sini punya signature yang SAMA PERSIS dengan versi
+ *  asli (lihat index.html / README backend), jadi seluruh kode UI di
+ *  bawahnya (2900+ baris) tidak perlu diubah sama sekali.
+ * ============================================================ */
+
+// Peta 10 Tahap -> kolom aktivitas (tanggal), sama seperti get_tahap_activities()
+// di backend-php/functions.php. Nama-nama yang identik dengan lokasi/vendor asli
+// (mis. nama site tambang, penyedia medis) sudah digeneralisasi untuk demo publik.
+const TAHAP_ACTIVITIES = {
+  'Job Posting':          ['jp_notifikasi_user','jp_konfirmasi_user','jp_membuat_job','jp_posting_job','jp_menutup_job'],
+  'Seleksi CV':            ['cv_seleksi','cv_kirim_ke_user','cv_shortlist_kandidat'],
+  'Assessment':            ['asm_request_form','asm_request_assessment','asm_penjadwalan_assessment','asm_info_jadwal_kandidat','asm_hasil','asm_info_user','asm_notifikasi_kandidat'],
+  'Interview':             ['intv_jadwal_dari_user','intv_undangan_user','intv_undangan_kandidat','intv_proses','intv_hasil','intv_notifikasi_kandidat'],
+  'MCU':                   ['mcu_submit_request','mcu_persetujuan_request','mcu_dokumen_dari_kandidat','mcu_dokumen_diterima','mcu_membuat_wo','mcu_request_approval_site','mcu_persetujuan_site','mcu_request_jadwal_provider','mcu_dapat_jadwal','mcu_info_jadwal_kandidat','mcu_pelaksanaan','mcu_hasil','mcu_notifikasi_kandidat'],
+  'Offering':              ['ofr_pre_offering','ofr_feedback_pre_offering','ofr_kirim_ke_kandidat','ofr_diskusi','ofr_hasil'],
+  'Accomodation Check':    ['akm_info_dari_hrta','akm_konfirmasi_ke_hraccomodation','akm_konfirmasi_diterima'],
+  'Kelengkapan Dokumen':   ['dok_info_hreca','dok_hreca_info_kandidat','dok_pengumpulan_verifikasi','dok_lengkap'],
+  'Pembuatan ID':          ['idc_info_onoffboarding','idc_proses_pembuatan','idc_dapat_idcard'],
+  'Request Training':      ['trn_info_onoffboarding','trn_request_koordinasi_mis','trn_dapat_jadwal','trn_info_ke_kandidat','trn_diskusi_selesai_mis'],
+  'Hired':                 ['hired_date'],
+};
+const TAHAP_ORDER = Object.keys(TAHAP_ACTIVITIES);
+const ALL_ACTIVITY_COLS = Object.values(TAHAP_ACTIVITIES).flat();
+
+/* ---------------- Helper kecil ---------------- */
+function pad2(n){ return String(n).padStart(2,'0'); }
+function nowStr(){
+  const d = new Date();
+  return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+}
+function normalizeStatusMock(raw){
+  const lower = String(raw||'').trim().toLowerCase();
+  if(!lower) return 'Open';
+  if(lower.includes('wait')) return 'Waiting';
+  if(lower.includes('reject') || lower.includes('cancel')) return 'Rejected';
+  if(lower.includes('close')) return 'Closed';
+  if(lower.includes('open') || lower.includes('approve')) return 'Open';
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+}
+function normalizeDateMock(raw){
+  raw = String(raw||'').trim();
+  if(!raw || raw === '—') return null;
+  let m = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if(m) return `${m[3]}-${pad2(m[2])}-${pad2(m[1])}`;
+  const d = new Date(raw);
+  return isNaN(d.getTime()) ? null : `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+}
+function apiError(message, status=400){
+  const e = new Error(message);
+  e.status = status;
+  throw e;
+}
+
+/* ---------------- "Database" dummy (in-memory) ---------------- */
+const DB = {
+  accounts: [
+    {id:1, name:'Sarah Putri',      email:'superadmin@demo.com',    password:'demo123', department:'IT / System',       role:'Super Admin',      requested_role:'Super Admin',      status:'Approved', created_at:'2026-01-05 08:00:00'},
+    {id:2, name:'Budi Santoso',     email:'hr.admin@demo.com',      password:'demo123', department:'Human Resources',   role:'HR Administrator', requested_role:'HR Administrator', status:'Approved', created_at:'2026-01-06 08:00:00'},
+    {id:3, name:'Dewi Lestari',     email:'hr.staff@demo.com',      password:'demo123', department:'Human Resources',   role:'HR Staff',          requested_role:'HR Staff',          status:'Approved', created_at:'2026-01-07 08:00:00'},
+    {id:4, name:'Andi Wijaya',      email:'recruiter@demo.com',     password:'demo123', department:'Talent Acquisition',role:'Recruiter',         requested_role:'Recruiter',         status:'Approved', created_at:'2026-01-08 08:00:00'},
+    {id:5, name:'Maya Kusuma',      email:'hiring.manager@demo.com',password:'demo123', department:'Operations',        role:'Hiring Manager',    requested_role:'Hiring Manager',    status:'Approved', created_at:'2026-01-09 08:00:00'},
+    {id:6, name:'Rian Firmansyah',  email:'pending.user@demo.com',  password:'demo123', department:'Finance',           role:null,                requested_role:'HR Staff',          status:'Pending',  created_at:'2026-08-01 09:15:00'},
+    {id:7, name:'Nadia Ayu',        email:'rejected.user@demo.com', password:'demo123', department:'Marketing',         role:null,                requested_role:'Recruiter',         status:'Rejected', created_at:'2026-07-20 10:00:00'},
+  ],
+  er: [
+    {er_no:13200, position_name:'Software Engineer',        position_number:45001, division:'IT',        work_location:'JKT01-Head Office',     location_simplified:'JKT', grade:'7', hiring_source:'Internal', status:'Open',     er_open_date:'2026-06-02', er_closed_date:null},
+    {er_no:13201, position_name:'Financial Analyst',        position_number:45002, division:'Finance',   work_location:'HL02-Highland Site',    location_simplified:'HL',  grade:'6', hiring_source:'External', status:'Open',     er_open_date:'2026-06-05', er_closed_date:null},
+    {er_no:13202, position_name:'Warehouse Supervisor',     position_number:45003, division:'Operations',work_location:'SBY03-Surabaya Branch', location_simplified:'SBY', grade:'5', hiring_source:'Internal', status:'Closed',   er_open_date:'2026-03-10', er_closed_date:'2026-04-25'},
+    {er_no:13203, position_name:'Marketing Specialist',     position_number:45004, division:'Marketing', work_location:'JKT01-Head Office',     location_simplified:'JKT', grade:'6', hiring_source:'Internal', status:'Open',     er_open_date:'2026-06-10', er_closed_date:null},
+    {er_no:13204, position_name:'Sales Executive',          position_number:45005, division:'Sales',     work_location:'LL04-Lowland Site',     location_simplified:'LL',  grade:'5', hiring_source:'External', status:'Waiting',  er_open_date:'2026-07-01', er_closed_date:null},
+    {er_no:13205, position_name:'HR Business Partner',      position_number:45006, division:'HR',        work_location:'JKT01-Head Office',     location_simplified:'JKT', grade:'7', hiring_source:'Internal', status:'Open',     er_open_date:'2026-06-15', er_closed_date:null},
+    {er_no:13206, position_name:'Network Engineer',         position_number:45007, division:'IT',        work_location:'HL02-Highland Site',    location_simplified:'HL',  grade:'6', hiring_source:'Internal', status:'Open',     er_open_date:'2026-05-20', er_closed_date:null},
+    {er_no:13207, position_name:'Accounting Staff',         position_number:45008, division:'Finance',   work_location:'SBY03-Surabaya Branch', location_simplified:'SBY', grade:'4', hiring_source:'Internal', status:'Closed',   er_open_date:'2026-02-01', er_closed_date:'2026-03-20'},
+    {er_no:13208, position_name:'Content Creator',          position_number:45009, division:'Marketing', work_location:'JKT01-Head Office',     location_simplified:'JKT', grade:'5', hiring_source:'External', status:'Open',     er_open_date:'2026-07-05', er_closed_date:null},
+    {er_no:13209, position_name:'Account Manager',          position_number:45010, division:'Sales',     work_location:'JKT01-Head Office',     location_simplified:'JKT', grade:'7', hiring_source:'Internal', status:'Open',     er_open_date:'2026-06-25', er_closed_date:null},
+    {er_no:13210, position_name:'Mining Equipment Operator',position_number:45011, division:'Operations',work_location:'LL04-Lowland Site',     location_simplified:'LL',  grade:'3', hiring_source:'Internal', status:'Open',     er_open_date:'2026-07-10', er_closed_date:null},
+    {er_no:13211, position_name:'Recruitment Officer',      position_number:45012, division:'HR',        work_location:'JKT01-Head Office',     location_simplified:'JKT', grade:'5', hiring_source:'Internal', status:'Open',     er_open_date:'2026-07-15', er_closed_date:null},
+    {er_no:13212, position_name:'Data Analyst',             position_number:45013, division:'IT',        work_location:'JKT01-Head Office',     location_simplified:'JKT', grade:'6', hiring_source:'Internal', status:'Waiting',  er_open_date:'2026-07-20', er_closed_date:null},
+    {er_no:13213, position_name:'Procurement Officer',      position_number:45014, division:'Operations',work_location:'HL02-Highland Site',    location_simplified:'HL',  grade:'6', hiring_source:'External', status:'Open',     er_open_date:'2026-06-30', er_closed_date:null},
+    {er_no:13214, position_name:'Payroll Specialist',       position_number:45015, division:'Finance',   work_location:'JKT01-Head Office',     location_simplified:'JKT', grade:'5', hiring_source:'Internal', status:'Open',     er_open_date:'2026-07-25', er_closed_date:null},
+    {er_no:13215, position_name:'Brand Manager',            position_number:45016, division:'Marketing', work_location:'JKT01-Head Office',     location_simplified:'JKT', grade:'8', hiring_source:'Internal', status:'Rejected', er_open_date:'2026-05-01', er_closed_date:null},
+    {er_no:13216, position_name:'Territory Sales Manager',  position_number:45017, division:'Sales',     work_location:'SBY03-Surabaya Branch', location_simplified:'SBY', grade:'7', hiring_source:'External', status:'Waiting',  er_open_date:'2026-08-01', er_closed_date:null},
+    {er_no:13217, position_name:'Safety Officer',           position_number:45018, division:'Operations',work_location:'LL04-Lowland Site',     location_simplified:'LL',  grade:'6', hiring_source:'Internal', status:'Closed',   er_open_date:'2026-01-15', er_closed_date:'2026-02-28'},
+  ],
+  proses: [],
+  sync_requests: [
+    {id:1, er_no:13218, action_type:'INSERT', changed_fields:'status,position,position_number,division,work_location,grade,hiring_source,er_open_date',
+      new_status:'Open', new_position_name:'UI/UX Designer', new_position_number:45019, new_division:'IT', new_work_location:'JKT', new_grade:'6', new_hiring_source:'Internal', new_er_open_date:'2026-08-05',
+      old_status:null, old_position_name:null, old_position_number:null, old_division:null, old_work_location:null, old_grade:null, old_hiring_source:null, old_er_open_date:null,
+      submitted_by:'Budi Santoso', submitted_role:'HR Administrator', status:'Pending', reviewed_by:null, reviewed_at:null, created_at:'2026-08-06 10:00:00'},
+    {id:2, er_no:13204, action_type:'UPDATE', changed_fields:'status,grade',
+      new_status:'Open', new_position_name:'Sales Executive', new_position_number:45005, new_division:'Sales', new_work_location:'LL', new_grade:'6', new_hiring_source:'External', new_er_open_date:'2026-07-01',
+      old_status:'Waiting', old_position_name:'Sales Executive', old_position_number:45005, old_division:'Sales', old_work_location:'LL', old_grade:'5', old_hiring_source:'External', old_er_open_date:'2026-07-01',
+      submitted_by:'Budi Santoso', submitted_role:'HR Administrator', status:'Pending', reviewed_by:null, reviewed_at:null, created_at:'2026-08-07 11:20:00'},
+    {id:3, er_no:13214, action_type:'INSERT', changed_fields:'status,position,position_number,division,work_location,grade,hiring_source,er_open_date',
+      new_status:'Open', new_position_name:'Payroll Specialist', new_position_number:45015, new_division:'Finance', new_work_location:'JKT', new_grade:'5', new_hiring_source:'Internal', new_er_open_date:'2026-07-25',
+      old_status:null, old_position_name:null, old_position_number:null, old_division:null, old_work_location:null, old_grade:null, old_hiring_source:null, old_er_open_date:null,
+      submitted_by:'Budi Santoso', submitted_role:'HR Administrator', status:'Approved', reviewed_by:'Sarah Putri', reviewed_at:'2026-07-26 09:00:00', created_at:'2026-07-25 15:00:00'},
+    {id:4, er_no:13299, action_type:'INSERT', changed_fields:'status,position,position_number,division,work_location,grade,hiring_source,er_open_date',
+      new_status:'Open', new_position_name:'Duplicate Entry (Test)', new_position_number:45099, new_division:'IT', new_work_location:'JKT', new_grade:'5', new_hiring_source:'Internal', new_er_open_date:'2026-07-14',
+      old_status:null, old_position_name:null, old_position_number:null, old_division:null, old_work_location:null, old_grade:null, old_hiring_source:null, old_er_open_date:null,
+      submitted_by:'Andi Wijaya', submitted_role:'Recruiter', status:'Rejected', reviewed_by:'Sarah Putri', reviewed_at:'2026-07-15 09:00:00', created_at:'2026-07-14 14:00:00'},
+  ],
+  pic_assignment: [],
+  audit: [
+    {id:1,  time:'2026-08-07 11:20:00', user:'Budi Santoso', role:'HR Administrator', action:'Sync Database',       details:'Submitted for approval: 1 row(s) queued, 0 unchanged skipped, 0 invalid skipped'},
+    {id:2,  time:'2026-08-06 10:00:00', user:'Budi Santoso', role:'HR Administrator', action:'Sync Database',       details:'Submitted for approval: 1 row(s) queued, 2 unchanged skipped, 0 invalid skipped'},
+    {id:3,  time:'2026-08-01 09:15:05', user:'Rian Firmansyah', role:'HR Staff',      action:'System',              details:'New account requested — requested role: HR Staff, department: Finance'},
+    {id:4,  time:'2026-07-26 09:00:00', user:'Sarah Putri', role:'Super Admin',       action:'Data Sync Approval',  details:'Approved sync request #3 — ER 13214 INSERTd (status,position,position_number,division,work_location,grade,hiring_source,er_open_date)'},
+    {id:5,  time:'2026-07-20 08:40:00', user:'Sarah Putri', role:'Super Admin',       action:'Account Approval',    details:'Approved account #4 with access level "Recruiter"'},
+    {id:6,  time:'2026-07-18 09:05:00', user:'Maya Kusuma', role:'Hiring Manager',    action:'PIC Delegation',      details:'Mendelegasikan ER #13205 — Assessment dari Dewi Lestari ke Andi Wijaya'},
+    {id:7,  time:'2026-07-15 14:00:00', user:'Sarah Putri', role:'Super Admin',       action:'Data Sync Approval',  details:'Rejected sync request #4 — ER 13299 (INSERT) — not applied to database'},
+    {id:8,  time:'2026-07-13 09:00:00', user:'Budi Santoso', role:'HR Administrator', action:'Update Proses ER',    details:'ER #13203: 3 aktivitas diperbarui (Seleksi CV, Mengirim ke User, Shortlist Kandidat)'},
+    {id:9,  time:'2026-07-05 08:00:00', user:'Sarah Putri', role:'Super Admin',       action:'System',              details:'Sarah Putri logged in'},
+    {id:10, time:'2026-01-05 08:00:00', user:'Sarah Putri', role:'Super Admin',       action:'System',              details:'Demo data initialized'},
+  ],
+};
+let nextIds = { account: 8, sync: 5, pic: 1, audit: 11 };
+
+/* Isi tabel `proses` dummy dengan mengisi kolom aktivitas berurutan sampai 1 Tahap tertentu
+   (partialLast=true -> tahap terakhir baru terisi separuh, supaya statusnya "In Progress"). */
+function seedProses(erNo, uptoStage, startDate, partialLast){
+  const row = { er_no: erNo };
+  let d = new Date(startDate + 'T00:00:00');
+  const uptoIdx = TAHAP_ORDER.indexOf(uptoStage);
+  for(let i=0;i<=uptoIdx;i++){
+    const cols = TAHAP_ACTIVITIES[TAHAP_ORDER[i]];
+    const isLast = i === uptoIdx;
+    const limit = (isLast && partialLast) ? Math.ceil(cols.length/2) : cols.length;
+    cols.forEach((col,ci)=>{
+      if(ci < limit){
+        row[col] = `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+        d.setDate(d.getDate()+2);
+      }
+    });
+  }
+  DB.proses.push(row);
+}
+seedProses(13200,'Interview','2026-06-02', true);
+seedProses(13201,'Job Posting','2026-06-05', false);
+seedProses(13202,'Hired','2026-03-10', false);
+seedProses(13203,'Seleksi CV','2026-06-10', false);
+seedProses(13205,'Assessment','2026-06-15', true);
+seedProses(13206,'Interview','2026-05-20', false);
+seedProses(13207,'Hired','2026-02-01', false);
+seedProses(13209,'MCU','2026-06-25', true);
+seedProses(13211,'Job Posting','2026-07-15', false);
+seedProses(13213,'Offering','2026-06-30', true);
+seedProses(13217,'Hired','2026-01-15', false);
+
+/* PIC assignment dummy: Assigned / In Progress / Done, + 1 riwayat delegasi (Reassigned -> baris baru) */
+DB.pic_assignment.push(
+  {id:1, er_no:13200, tahap:'Interview',  activity_key:'',              account_id:5, status:'In Progress', assigned_by:1, assigned_at:'2026-06-20 09:00:00', completed_at:null, seen_at:'2026-06-21 10:00:00', delegated_from:null, delegated_by:null, delegated_at:null},
+  {id:2, er_no:13200, tahap:'Interview',  activity_key:'intv_hasil',    account_id:4, status:'Assigned',    assigned_by:5, assigned_at:'2026-06-22 09:00:00', completed_at:null, seen_at:null,                   delegated_from:null, delegated_by:null, delegated_at:null},
+  {id:3, er_no:13205, tahap:'Assessment', activity_key:'',              account_id:3, status:'Reassigned',  assigned_by:5, assigned_at:'2026-06-16 09:00:00', completed_at:null, seen_at:'2026-06-16 09:30:00', delegated_from:null, delegated_by:null, delegated_at:null},
+  {id:4, er_no:13205, tahap:'Assessment', activity_key:'',              account_id:4, status:'In Progress', assigned_by:5, assigned_at:'2026-06-18 09:00:00', completed_at:null, seen_at:null,                   delegated_from:3,    delegated_by:5,    delegated_at:'2026-06-18 09:00:00'},
+  {id:5, er_no:13203, tahap:'Seleksi CV', activity_key:'',              account_id:3, status:'Done',        assigned_by:2, assigned_at:'2026-06-11 09:00:00', completed_at:'2026-06-13 09:00:00', seen_at:'2026-06-11 09:15:00', delegated_from:null, delegated_by:null, delegated_at:null},
+);
+nextIds.pic = 6;
+
+let session = { user: null }; // reset tiap reload — TIDAK ada cookie/session sungguhan
+
+function requireLoginMock(){
+  if(!session.user) apiError('Not authenticated. Please log in.', 401);
+  return session.user;
+}
+function requireRoleMock(roles){
+  const u = requireLoginMock();
+  if(!roles.includes(u.role)) apiError('You do not have permission to perform this action.', 403);
+  return u;
+}
+function pushAudit(user, role, action, details){
+  DB.audit.unshift({ id: nextIds.audit++, time: nowStr(), user, role, action, details });
+}
+function tahapOfActivity(col){
+  for(const tahap of TAHAP_ORDER){ if(TAHAP_ACTIVITIES[tahap].includes(col)) return tahap; }
+  return null;
+}
+function currentStageFromRow(row, tahapWithPic){
+  tahapWithPic = tahapWithPic || [];
+  let current = 'Not Started';
+  for(const tahap of TAHAP_ORDER){
+    const hasDate = TAHAP_ACTIVITIES[tahap].some(c => row && row[c]);
+    if(hasDate || tahapWithPic.includes(tahap)) current = tahap;
+  }
+  return current;
+}
+function getCarvedOutActivities(erNo, tahap){
+  return DB.pic_assignment.filter(p=> p.er_no===erNo && p.tahap===tahap && p.activity_key!=='' && p.status!=='Reassigned').map(p=>p.activity_key);
+}
+function syncPicStatusAfterDateChange(erNo, changedCols){
+  const row = DB.proses.find(p=>p.er_no===erNo) || {};
+  const affected = new Set();
+  changedCols.forEach(col=>{ const t = tahapOfActivity(col); if(t) affected.add(t); });
+  affected.forEach(tahap=>{
+    const cols = TAHAP_ACTIVITIES[tahap];
+    cols.forEach(col=>{
+      if(!changedCols.includes(col)) return;
+      const filled = !!row[col];
+      DB.pic_assignment.filter(p=> p.er_no===erNo && p.tahap===tahap && p.activity_key===col && p.status!=='Reassigned')
+        .forEach(p=>{ p.status = filled ? 'Done' : 'Assigned'; p.completed_at = filled ? nowStr() : null; });
+    });
+    const carved = getCarvedOutActivities(erNo, tahap);
+    const tahapCols = cols.filter(c=>!carved.includes(c));
+    const filledCount = tahapCols.filter(c=>row[c]).length;
+    const tahapStatus = filledCount===0 ? 'Assigned' : (filledCount===tahapCols.length ? 'Done' : 'In Progress');
+    DB.pic_assignment.filter(p=> p.er_no===erNo && p.tahap===tahap && p.activity_key==='' && p.status!=='Reassigned')
+      .forEach(p=>{ p.status = tahapStatus; p.completed_at = tahapStatus==='Done' ? nowStr() : null; });
+  });
+}
+
+/* ---------------- Endpoint: accounts.php ---------------- */
+function mockAccounts(body){
+  const action = body.action || '';
+  switch(action){
+    case 'register': {
+      const name = String(body.name||'').trim();
+      const email = String(body.email||'').trim().toLowerCase();
+      const password = body.password || '';
+      const dept = String(body.department||'').trim();
+      const reqRole = String(body.requested_role||'HR Staff').trim();
+      if(!name || !email || !password || password.length < 6) apiError('Please provide a valid name, email, and a password of at least 6 characters.');
+      if(!/^\S+@\S+\.\S+$/.test(email)) apiError('Invalid email address.');
+      if(DB.accounts.some(a=>a.email===email)) apiError('An account with this email already exists.', 409);
+      DB.accounts.push({ id: nextIds.account++, name, email, password, department: dept, role: null, requested_role: reqRole, status: 'Pending', created_at: nowStr() });
+      pushAudit(name, reqRole, 'System', `New account requested — requested role: ${reqRole}, department: ${dept}`);
+      return { message: 'Account request submitted. Waiting for Super Admin approval.' };
+    }
+    case 'login': {
+      const email = String(body.email||'').trim().toLowerCase();
+      const password = body.password || '';
+      const acc = DB.accounts.find(a=>a.email===email);
+      if(!acc || acc.password !== password) apiError('Invalid email or password.', 401);
+      if(acc.status === 'Pending') apiError('Your account is still awaiting Super Admin approval.', 403);
+      if(acc.status === 'Rejected') apiError('Your account request was rejected. Contact your Super Admin.', 403);
+      session.user = { id: acc.id, name: acc.name, email: acc.email, dept: acc.department, role: acc.role };
+      pushAudit(acc.name, acc.role, 'System', `${acc.name} logged in`);
+      return { user: session.user };
+    }
+    case 'logout': {
+      if(session.user) pushAudit(session.user.name, session.user.role, 'System', `${session.user.name} logged out`);
+      session.user = null;
+      return { message: 'Logged out.' };
+    }
+    case 'me': {
+      return { user: session.user || null };
+    }
+    case 'update_profile': {
+      const user = requireLoginMock();
+      const name = String(body.name||'').trim();
+      const dept = String(body.department||'').trim();
+      const role = String(body.role||'').trim();
+      if(!name) apiError('Name is required.');
+      let finalRole = user.role;
+      if(user.role === 'Super Admin' && role) finalRole = role;
+      const acc = DB.accounts.find(a=>a.id===user.id);
+      if(acc){ acc.name = name; acc.department = dept; acc.role = finalRole; }
+      session.user = { id: user.id, name, email: user.email, dept, role: finalRole };
+      pushAudit(name, finalRole, 'System', `Profile updated (name: "${name}", department: "${dept}", role: "${finalRole}")`);
+      return { user: session.user };
+    }
+    case 'list': {
+      requireRoleMock(['Super Admin']);
+      return { data: DB.accounts.map(a=>({ id:a.id, name:a.name, email:a.email, department:a.department, role:a.role, requested_role:a.requested_role, status:a.status, created_at:a.created_at })) };
+    }
+    case 'approve': {
+      const admin = requireRoleMock(['Super Admin']);
+      const id = Number(body.id||0); const role = String(body.role||'').trim();
+      if(!id || !role) apiError('id and role are required.');
+      const acc = DB.accounts.find(a=>a.id===id);
+      if(acc){ acc.role = role; acc.status = 'Approved'; }
+      pushAudit(admin.name, admin.role, 'Account Approval', `Approved account #${id} with access level "${role}"`);
+      return { message: 'Account approved.' };
+    }
+    case 'reject': {
+      const admin = requireRoleMock(['Super Admin']);
+      const id = Number(body.id||0);
+      if(!id) apiError('id is required.');
+      const acc = DB.accounts.find(a=>a.id===id);
+      if(acc) acc.status = 'Rejected';
+      pushAudit(admin.name, admin.role, 'Account Approval', `Rejected account request #${id}`);
+      return { message: 'Account rejected.' };
+    }
+    case 'update_role': {
+      const admin = requireRoleMock(['Super Admin']);
+      const id = Number(body.id||0); const role = String(body.role||'').trim();
+      if(!id || !role) apiError('id and role are required.');
+      const acc = DB.accounts.find(a=>a.id===id);
+      if(acc) acc.role = role;
+      pushAudit(admin.name, admin.role, 'Account Approval', `Changed account #${id} access level to "${role}"`);
+      return { message: 'Role updated.' };
+    }
+    case 'revoke': {
+      const admin = requireRoleMock(['Super Admin']);
+      const id = Number(body.id||0);
+      if(!id) apiError('id is required.');
+      const acc = DB.accounts.find(a=>a.id===id);
+      if(acc) acc.status = 'Rejected';
+      pushAudit(admin.name, admin.role, 'Account Approval', `Revoked access for account #${id}`);
+      return { message: 'Access revoked.' };
+    }
+    default: apiError('Unknown action.');
+  }
+}
+
+/* ---------------- Endpoint: requisitions.php ---------------- */
+function mockRequisitions(params){
+  requireLoginMock();
+  let rows = DB.er.slice();
+  const division = params.get('division');
+  const status = params.get('status');
+  const position = params.get('position');
+  const dateFrom = params.get('date_from');
+  const dateTo = params.get('date_to');
+  if(division) rows = rows.filter(r=>r.division===division);
+  if(status) rows = rows.filter(r=>normalizeStatusMock(r.status)===status);
+  if(position) rows = rows.filter(r=>r.position_name.toLowerCase().includes(position.toLowerCase()));
+  if(dateFrom) rows = rows.filter(r=>r.er_open_date >= dateFrom);
+  if(dateTo) rows = rows.filter(r=>r.er_open_date <= dateTo);
+  rows = rows.slice().sort((a,b)=> (b.er_open_date||'').localeCompare(a.er_open_date||''));
+  return { data: rows.map(r=>({ er_no:r.er_no, position:r.position_name, division:r.division, status:normalizeStatusMock(r.status), location:r.location_simplified, req_date:r.er_open_date })) };
+}
+
+/* ---------------- Endpoint: audit_log.php ---------------- */
+function mockAuditLogGet(params){
+  if(params.has('feed')){
+    requireLoginMock();
+    const limit = Math.max(1, Math.min(20, Number(params.get('limit')||8)));
+    const feedActions = ['Data Sync Approval','Account Approval'];
+    const rows = DB.audit.filter(r=>feedActions.includes(r.action)).slice(0, limit);
+    return { data: rows.map(r=>({ time:r.time, user:r.user, role:r.role, action:r.action, details:r.details })) };
+  }
+  requireRoleMock(['Super Admin','HR Administrator']);
+  let rows = DB.audit.slice();
+  const search = params.get('search');
+  const action = params.get('action');
+  const dateFrom = params.get('date_from');
+  const dateTo = params.get('date_to');
+  if(action) rows = rows.filter(r=>r.action===action);
+  if(search) rows = rows.filter(r=>(r.action+' '+r.details).toLowerCase().includes(search.toLowerCase()));
+  if(dateFrom) rows = rows.filter(r=>r.time >= dateFrom+' 00:00:00');
+  if(dateTo) rows = rows.filter(r=>r.time <= dateTo+' 23:59:59');
+  return { data: rows.slice(0,500).map(r=>({ time:r.time, user:r.user, role:r.role, action:r.action, details:r.details })) };
+}
+function mockAuditLogPost(body){
+  const user = requireLoginMock();
+  const action = String(body.action||'').trim();
+  const details = String(body.details||'').trim();
+  if(!action) apiError('action is required.');
+  pushAudit(user.name, user.role, action, details);
+  return { message: 'Logged.' };
+}
+
+/* ---------------- Endpoint: proses.php ---------------- */
+function mockProses(params){
+  requireLoginMock();
+  if(params.has('er_no')){
+    const erNo = Number(params.get('er_no'));
+    const row = DB.proses.find(p=>p.er_no===erNo);
+    if(!row) return { er_no: erNo, activities: [] };
+    const activities = [];
+    Object.keys(row).forEach(col=>{
+      if(col === 'er_no') return;
+      if(!row[col]) return;
+      activities.push({ activity: col, date: row[col] });
+    });
+    activities.sort((a,b)=>a.date.localeCompare(b.date));
+    return { er_no: erNo, activities };
+  }
+  const data = TAHAP_ORDER.map(stage=>{
+    const cols = TAHAP_ACTIVITIES[stage];
+    const count = DB.proses.filter(row=>cols.some(c=>row[c])).length;
+    return { stage_name: stage, sample_count: count };
+  });
+  return { data };
+}
+
+/* ---------------- Endpoint: sync.php ---------------- */
+const SYNC_FIELD_KEYS = ['status','position','position_number','division','work_location','grade','hiring_source','er_open_date'];
+function mockSync(body){
+  const action = body.action || '';
+  switch(action){
+    case 'submit': {
+      const user = requireRoleMock(['Super Admin','HR Administrator']);
+      const rows = Array.isArray(body.rows) ? body.rows : [];
+      if(!rows.length) apiError('No rows provided.');
+      let queued=0, skippedUnchanged=0, skippedInvalid=0;
+      rows.forEach(r=>{
+        const erNo = String(r.er_no||'').trim();
+        const position = String(r.position||'').trim();
+        const division = String(r.division||'').trim();
+        if(!erNo || !position || !division){ skippedInvalid++; return; }
+        const neu = {
+          status: normalizeStatusMock(r.status||''), position, position_number: String(r.position_number||'').trim() || null,
+          division, work_location: String(r.work_location||'').trim() || null, grade: String(r.grade||'').trim() || null,
+          hiring_source: String(r.hiring_source||'').trim() || null, er_open_date: normalizeDateMock(r.date||''),
+        };
+        const existing = DB.er.find(e=>String(e.er_no)===erNo);
+        let old = { status:null, position:null, position_number:null, division:null, work_location:null, grade:null, hiring_source:null, er_open_date:null };
+        let actionType = 'INSERT';
+        let changedFields = Object.keys(neu);
+        if(existing){
+          old = { status: existing.status, position: existing.position_name, position_number: existing.position_number, division: existing.division, work_location: existing.location_simplified, grade: existing.grade, hiring_source: existing.hiring_source, er_open_date: existing.er_open_date };
+          changedFields = Object.keys(neu).filter(k => String(old[k]) !== String(neu[k]) && !(old[k]===null && neu[k]===null));
+          if(!changedFields.length){ skippedUnchanged++; return; }
+          actionType = 'UPDATE';
+        }
+        DB.sync_requests.push({
+          id: nextIds.sync++, er_no: erNo, action_type: actionType, changed_fields: changedFields.join(','),
+          new_status: neu.status, new_position_name: neu.position, new_position_number: neu.position_number, new_division: neu.division, new_work_location: neu.work_location, new_grade: neu.grade, new_hiring_source: neu.hiring_source, new_er_open_date: neu.er_open_date,
+          old_status: old.status, old_position_name: old.position, old_position_number: old.position_number, old_division: old.division, old_work_location: old.work_location, old_grade: old.grade, old_hiring_source: old.hiring_source, old_er_open_date: old.er_open_date,
+          submitted_by: user.name, submitted_role: user.role, status: 'Pending', reviewed_by: null, reviewed_at: null, created_at: nowStr(),
+        });
+        queued++;
+      });
+      pushAudit(user.name, user.role, 'Sync Database', `Submitted for approval: ${queued} row(s) queued, ${skippedUnchanged} unchanged skipped, ${skippedInvalid} invalid skipped`);
+      return { queued, skipped_unchanged: skippedUnchanged, skipped_invalid: skippedInvalid };
+    }
+    case 'list': {
+      requireRoleMock(['Super Admin']);
+      const status = body.status || 'Pending';
+      let rows = DB.sync_requests.slice();
+      if(status && status !== 'All') rows = rows.filter(r=>r.status===status);
+      rows.sort((a,b)=> (b.created_at||'').localeCompare(a.created_at||''));
+      return { data: rows.slice(0,200) };
+    }
+    case 'approve': case 'reject': {
+      const admin = requireRoleMock(['Super Admin']);
+      const ids = Array.from(new Set((body.ids || (body.id!==undefined ? [body.id] : [])).map(Number).filter(Boolean)));
+      if(!ids.length) apiError('id or ids is required.');
+      let done=0, failed=0;
+      ids.forEach(id=>{
+        const req = DB.sync_requests.find(r=>r.id===id && r.status==='Pending');
+        if(!req){ failed++; return; }
+        if(action === 'approve'){
+          const existing = DB.er.find(e=>String(e.er_no)===String(req.er_no));
+          const fields = { position_name:req.new_position_name, position_number:req.new_position_number, division:req.new_division, work_location:req.new_work_location, location_simplified:req.new_work_location, grade:req.new_grade, hiring_source:req.new_hiring_source, status:req.new_status, er_open_date:req.new_er_open_date };
+          if(existing) Object.assign(existing, fields);
+          else DB.er.push({ er_no: Number(req.er_no), er_closed_date:null, ...fields });
+        }
+        req.status = action === 'approve' ? 'Approved' : 'Rejected';
+        req.reviewed_by = admin.name; req.reviewed_at = nowStr();
+        pushAudit(admin.name, admin.role, 'Data Sync Approval', action === 'approve'
+          ? `Approved sync request #${id} — ER ${req.er_no} ${req.action_type}d (${req.changed_fields})`
+          : `Rejected sync request #${id} — ER ${req.er_no} (${req.action_type}) — not applied to database`);
+        done++;
+      });
+      return action === 'approve'
+        ? { approved: done, failed, message: `${done} request(s) approved and applied to database.` }
+        : { rejected: done, failed, message: `${done} request(s) rejected. No changes were made to the database.` };
+    }
+    case 'count_pending': {
+      requireRoleMock(['Super Admin']);
+      return { pending: DB.sync_requests.filter(r=>r.status==='Pending').length };
+    }
+    default: apiError('Unknown action.');
+  }
+}
+
+/* ---------------- Endpoint: pic.php ---------------- */
+function mockPicGet(params){
+  const user = requireLoginMock();
+  const mode = params.get('mode') || 'list';
+
+  if(mode === 'accounts'){
+    return { data: DB.accounts.filter(a=>a.status==='Approved').map(a=>({id:a.id,name:a.name,role:a.role,department:a.department})).sort((a,b)=>a.name.localeCompare(b.name)) };
+  }
+
+  if(mode === 'detail'){
+    const erNo = Number(params.get('er_no')||0);
+    if(!erNo) apiError('er_no is required.');
+    const row = DB.proses.find(p=>p.er_no===erNo) || {};
+    const picRows = DB.pic_assignment.filter(p=>p.er_no===erNo && p.status!=='Reassigned').map(p=>{
+      const acc = DB.accounts.find(a=>a.id===p.account_id) || {};
+      const by = DB.accounts.find(a=>a.id===p.assigned_by) || {};
+      const from = p.delegated_from ? (DB.accounts.find(a=>a.id===p.delegated_from)||{}) : null;
+      return { id:p.id, tahap:p.tahap, activity_key:p.activity_key, account_id:p.account_id, status:p.status, completed_at:p.completed_at, pic_name:acc.name, pic_role:acc.role, assigned_by:p.assigned_by, assigned_by_name:by.name, assigned_at:p.assigned_at, delegated_from:p.delegated_from, delegated_from_name: from ? from.name : null };
+    });
+    const stages = TAHAP_ORDER.map(tahap=>{
+      const cols = TAHAP_ACTIVITIES[tahap];
+      const activities = cols.map(col=>({ key: col, date: row[col] || null }));
+      const tahapPic = picRows.find(p=>p.tahap===tahap && p.activity_key==='') || null;
+      const activityPics = {};
+      picRows.filter(p=>p.tahap===tahap && p.activity_key!=='').forEach(p=>{ activityPics[p.activity_key] = p; });
+      return { tahap, activities, pic: tahapPic, activity_pics: activityPics };
+    });
+    const tahapWithPic = Array.from(new Set(picRows.map(p=>p.tahap)));
+    return { er_no: erNo, current_stage: currentStageFromRow(row, tahapWithPic), stages };
+  }
+
+  if(mode === 'todo' || mode === 'notification_count'){
+    let rows = DB.pic_assignment.filter(p=>p.account_id===user.id && p.status!=='Reassigned');
+    rows = rows.slice().sort((a,b)=>{
+      const da = a.status==='Done' ? 1 : 0, db_ = b.status==='Done' ? 1 : 0;
+      if(da !== db_) return da - db_;
+      return (b.assigned_at||'').localeCompare(a.assigned_at||'');
+    });
+    if(mode === 'notification_count'){
+      return { count: rows.filter(r=>r.status!=='Done' && !r.seen_at).length };
+    }
+    rows.forEach(r=>{ if(!r.seen_at) r.seen_at = nowStr(); });
+    const data = rows.map(r=>{
+      const er = DB.er.find(e=>e.er_no===r.er_no) || {};
+      const proc = DB.proses.find(p=>p.er_no===r.er_no) || {};
+      const activityDate = r.activity_key !== '' ? (proc[r.activity_key] || null) : null;
+      return { id:r.id, er_no:r.er_no, position:er.position_name, division:er.division, tahap:r.tahap, activity_key:r.activity_key, status:r.status, assigned_at:r.assigned_at, completed_at:r.completed_at, activity_date: activityDate };
+    });
+    return { data };
+  }
+
+  // mode=list (default)
+  let rows = DB.er.filter(e=>e.status==='Open');
+  const activePic = DB.pic_assignment.filter(p=>p.status!=='Reassigned');
+  const data = rows.map(row=>{
+    const proc = DB.proses.find(p=>p.er_no===row.er_no) || {};
+    const erPics = activePic.filter(p=>p.er_no===row.er_no).map(p=>({ ...p, pic_name: (DB.accounts.find(a=>a.id===p.account_id)||{}).name }));
+    const tahapWithPic = Array.from(new Set(erPics.map(p=>p.tahap)));
+    const stage = currentStageFromRow(proc, tahapWithPic);
+    let names = [];
+    let accountIds = [];
+    erPics.forEach(p=>{
+      if(p.tahap !== stage) return;
+      if(p.activity_key === '' || p.status !== 'Done'){ names.push(p.pic_name); accountIds.push(p.account_id); }
+    });
+    names = Array.from(new Set(names));
+    let picDisplay = null;
+    if(names.length === 1) picDisplay = names[0];
+    else if(names.length > 1) picDisplay = `${names[0]} +${names.length-1}`;
+    return { er_no: row.er_no, position: row.position_name, division: row.division, er_open_date: row.er_open_date, current_stage: stage, pic_name: picDisplay, pic_account_id: accountIds[0] || null };
+  });
+  return { data };
+}
+
+function mockPicPost(body){
+  const user = requireLoginMock();
+  const action = body.action || '';
+
+  if(action === 'update_dates'){
+    const erNo = Number(body.er_no||0);
+    const dates = body.dates || {};
+    if(!erNo || !Object.keys(dates).length) apiError('er_no and dates are required.');
+    let row = DB.proses.find(p=>p.er_no===erNo);
+    if(!row){ row = { er_no: erNo }; DB.proses.push(row); }
+    const validCols = [];
+    Object.keys(dates).forEach(col=>{
+      if(!ALL_ACTIVITY_COLS.includes(col)) return;
+      row[col] = normalizeDateMock(dates[col]);
+      validCols.push(col);
+    });
+    if(!validCols.length) apiError('No valid activity columns provided.');
+    syncPicStatusAfterDateChange(erNo, validCols);
+    const cleared = validCols.filter(c=>!row[c]);
+    const filled = validCols.filter(c=>row[c]);
+    const labelOf = c => (typeof ACTIVITY_LABELS !== 'undefined' && ACTIVITY_LABELS[c]) || c;
+    const parts = [];
+    if(filled.length) parts.push(`${filled.length} aktivitas diperbarui (${filled.map(labelOf).join(', ')})`);
+    if(cleared.length) parts.push(`${cleared.length} tanggal dihapus (${cleared.map(labelOf).join(', ')})`);
+    pushAudit(user.name, user.role, 'Update Proses ER', `ER #${erNo}: ${parts.join('; ')}`);
+    return { message: 'Tanggal aktivitas berhasil disimpan.' };
+  }
+
+  if(action === 'assign_pic'){
+    const admin = requireRoleMock(['Hiring Manager','Super Admin']);
+    const erNo = Number(body.er_no||0);
+    const tahap = String(body.tahap||'').trim();
+    const activityKey = String(body.activity_key||'').trim();
+    const accountId = Number(body.account_id||0);
+    if(!erNo || !tahap || !accountId) apiError('er_no, tahap, and account_id are required.');
+    if(!TAHAP_ACTIVITIES[tahap]) apiError('Unknown tahap.');
+    if(activityKey && !TAHAP_ACTIVITIES[tahap].includes(activityKey)) apiError('activity_key does not belong to the given tahap.');
+    const existing = DB.pic_assignment.find(p=>p.er_no===erNo && p.tahap===tahap && p.activity_key===activityKey && p.status!=='Reassigned');
+    const newPicName = (DB.accounts.find(a=>a.id===accountId)||{}).name || `#${accountId}`;
+    if(!existing){
+      DB.pic_assignment.push({ id: nextIds.pic++, er_no:erNo, tahap, activity_key:activityKey, account_id:accountId, status:'Assigned', assigned_by:admin.id, assigned_at:nowStr(), completed_at:null, seen_at:null, delegated_from:null, delegated_by:null, delegated_at:null });
+      pushAudit(admin.name, admin.role, 'PIC Assignment', `Menunjuk ${newPicName} sebagai PIC untuk ER #${erNo} — ${tahap}${activityKey ? ` (${activityKey})` : ''}`);
+      return { message: 'PIC berhasil ditunjuk.' };
+    }
+    if(existing.status === 'Done') apiError('Tidak bisa mendelegasikan tugas yang sudah selesai (Done).');
+    if(existing.account_id === accountId) return { message: 'PIC tidak berubah (orang yang sama).' };
+    const oldName = (DB.accounts.find(a=>a.id===existing.account_id)||{}).name || `#${existing.account_id}`;
+    existing.status = 'Reassigned';
+    DB.pic_assignment.push({ id: nextIds.pic++, er_no:erNo, tahap, activity_key:activityKey, account_id:accountId, status:'Assigned', assigned_by:admin.id, assigned_at:nowStr(), completed_at:null, seen_at:null, delegated_from:existing.account_id, delegated_by:admin.id, delegated_at:nowStr() });
+    pushAudit(admin.name, admin.role, 'PIC Delegation', `Mendelegasikan ER #${erNo} — ${tahap}${activityKey ? ` (${activityKey})` : ''} dari ${oldName} ke ${newPicName}`);
+    return { message: `Tugas berhasil didelegasikan dari ${oldName} ke ${newPicName}.` };
+  }
+
+  if(action === 'unassign_pic'){
+    const admin = requireRoleMock(['Hiring Manager','Super Admin']);
+    const id = Number(body.id||0);
+    if(!id) apiError('id is required.');
+    const idx = DB.pic_assignment.findIndex(p=>p.id===id);
+    if(idx >= 0){
+      const row = DB.pic_assignment[idx];
+      const accName = (DB.accounts.find(a=>a.id===row.account_id)||{}).name || `#${row.account_id}`;
+      DB.pic_assignment.splice(idx,1);
+      pushAudit(admin.name, admin.role, 'PIC Assignment', `Menghapus penugasan ${accName} dari ER #${row.er_no} — ${row.tahap}${row.activity_key ? ` (${row.activity_key})` : ''}`);
+    }
+    return { message: 'Penugasan PIC dihapus.' };
+  }
+
+  if(action === 'mark_done'){
+    const assignmentId = Number(body.assignment_id||0);
+    const requestedActivity = String(body.activity_key||'').trim();
+    if(!assignmentId) apiError('assignment_id is required.');
+    const assignment = DB.pic_assignment.find(p=>p.id===assignmentId && p.status!=='Reassigned');
+    if(!assignment) apiError('Assignment not found.', 404);
+    if(assignment.account_id !== user.id) apiError('Kamu hanya bisa menyelesaikan tugas milikmu sendiri.', 403);
+    let targetActivity = assignment.activity_key;
+    if(!targetActivity){
+      if(!requestedActivity || !TAHAP_ACTIVITIES[assignment.tahap].includes(requestedActivity)) apiError('Untuk tugas level tahap, activity_key wajib diisi dan harus salah satu aktivitas di tahap ini.');
+      targetActivity = requestedActivity;
+    }
+    const today = normalizeDateMock(new Date().toString());
+    let row = DB.proses.find(p=>p.er_no===assignment.er_no);
+    if(!row){ row = { er_no: assignment.er_no }; DB.proses.push(row); }
+    row[targetActivity] = today;
+    syncPicStatusAfterDateChange(assignment.er_no, [targetActivity]);
+    const label = (typeof ACTIVITY_LABELS !== 'undefined' && ACTIVITY_LABELS[targetActivity]) || targetActivity;
+    pushAudit(user.name, user.role, 'Update Proses ER', `Menandai selesai: ER #${assignment.er_no} — ${assignment.tahap} (${label})`);
+    return { message: 'Tugas ditandai selesai.' };
+  }
+
+  if(action === 'pic_performance'){
+    const byAccount = {};
+    DB.pic_assignment.forEach(p=>{
+      if(!byAccount[p.account_id]) byAccount[p.account_id] = { total:0, tahap:0, activity:0, done:0, reassigned:0 };
+      const s = byAccount[p.account_id];
+      s.total++;
+      if(p.activity_key==='') s.tahap++; else s.activity++;
+      if(p.status==='Done') s.done++;
+      if(p.status==='Reassigned') s.reassigned++;
+    });
+    const data = Object.keys(byAccount).map(id=>{
+      const acc = DB.accounts.find(a=>a.id===Number(id)) || {};
+      const s = byAccount[id];
+      return { id: Number(id), name: acc.name, role: acc.role, total_assignments: s.total, tahap_assignments: s.tahap, activity_assignments: s.activity, done_count: s.done, reassigned_count: s.reassigned };
+    }).sort((a,b)=>b.total_assignments - a.total_assignments);
+    return { data };
+  }
+
+  apiError('Unknown action.');
+}
+
+/* ---------------- Dispatcher: menggantikan fetch() ke backend PHP ---------------- */
+async function apiFetch(path, options = {}){
+  await new Promise(r=>setTimeout(r, 180 + Math.random()*160)); // simulasi latency jaringan
+
+  const [base, qs] = path.split('?');
+  const params = new URLSearchParams(qs || '');
+  const method = (options.method || 'GET').toUpperCase();
+  let body = {};
+  try{ body = options.body ? JSON.parse(options.body) : {}; }catch(e){ /* ignore */ }
+
+  try{
+    switch(base){
+      case 'accounts.php':
+        if(method !== 'POST') apiError('Method not allowed.', 405);
+        return mockAccounts(body);
+      case 'requisitions.php':
+        if(method !== 'GET') apiError('Method not allowed.', 405);
+        return mockRequisitions(params);
+      case 'audit_log.php':
+        return method === 'POST' ? mockAuditLogPost(body) : mockAuditLogGet(params);
+      case 'proses.php':
+        if(method !== 'GET') apiError('Method not allowed.', 405);
+        return mockProses(params);
+      case 'sync.php':
+        if(method !== 'POST') apiError('Method not allowed.', 405);
+        return mockSync(body);
+      case 'pic.php':
+        return method === 'POST' ? mockPicPost(body) : mockPicGet(params);
+      default:
+        apiError(`Unknown demo endpoint: ${base}`, 404);
+    }
+  }catch(e){
+    if(e instanceof Error) throw e;
+    throw new Error(String(e));
+  }
+}
+
+let data = []; // dimuat dari database MySQL lewat requisitions.php setelah login
+
+const statusClass = {Open:"Open", Waiting:"Waiting", Rejected:"Rejected", Closed:"Closed"};
+const statusLabel = {Open:"Open", Waiting:"Waiting for Approval", Rejected:"Rejected", Closed:"Closed"};
+
+/* ---------------- Generic pagination helper (dipakai semua tabel) ---------------- */
+const PAGE_SIZE = 10;
+
+function renderPaginationControls(containerId, totalItems, currentPage, goToFnName){
+  const el = document.getElementById(containerId);
+  if(!el) return;
+  if(totalItems === 0){ el.innerHTML = ''; return; }
+  const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+  el.innerHTML = `
+    <button class="page-btn" ${currentPage<=1?'disabled':''} onclick="${goToFnName}(${currentPage-1})">‹ Prev</button>
+    <span class="page-info">Page ${currentPage} of ${totalPages} · ${totalItems} item(s)</span>
+    <button class="page-btn" ${currentPage>=totalPages?'disabled':''} onclick="${goToFnName}(${currentPage+1})">Next ›</button>
+  `;
+}
+
+/* ---------------- Accounts, roles & authentication ---------------- */
+const ROLE_PERMISSIONS = {
+  'Super Admin':      {dashboard:true,  reports:true,  uploadData:true,  auditLog:true,  approvals:true,  syncDatabase:true,  onProcess:true, assignPic:true,  editProcessDates:true,  todoList:true},
+  'HR Administrator': {dashboard:true,  reports:true,  uploadData:true,  auditLog:true,  approvals:false, syncDatabase:false, onProcess:true, assignPic:false, editProcessDates:true,  todoList:true},
+  'HR Staff':          {dashboard:true,  reports:false, uploadData:false, auditLog:false, approvals:false, syncDatabase:false, onProcess:true, assignPic:false, editProcessDates:false, todoList:true},
+  'Recruiter':         {dashboard:true,  reports:false, uploadData:false, auditLog:false, approvals:false, syncDatabase:false, onProcess:true, assignPic:false, editProcessDates:false, todoList:true},
+  'Hiring Manager':    {dashboard:true,  reports:true,  uploadData:false, auditLog:false, approvals:false, syncDatabase:false, onProcess:true, assignPic:true,  editProcessDates:false, todoList:true},
+};
+const ASSIGNABLE_ROLES = ['HR Administrator','HR Staff','Recruiter','Hiring Manager','Super Admin'];
+
+let currentUser = null; // diisi dari sesi PHP (accounts.php action=login) setelah login sukses
+let appSettings = {
+  notify: true,
+  autoOpenReport: true,
+  compact: false,
+  defaultDivision: ''
+};
+
+function getInitials(name){
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if(!parts.length) return 'HR';
+  if(parts.length === 1) return parts[0].slice(0,2).toUpperCase();
+  return (parts[0][0] + parts[parts.length-1][0]).toUpperCase();
+}
+
+function renderUserChrome(){
+  const initials = getInitials(currentUser.name);
+  document.getElementById('topAvatar').textContent = initials;
+  document.getElementById('topName').textContent = currentUser.name;
+  document.getElementById('pmName').textContent = currentUser.name;
+  document.getElementById('pmRole').textContent = currentUser.role;
+  document.getElementById('pmEmail').textContent = currentUser.email;
+}
+
+function toggleProfileMenu(e){
+  e.stopPropagation();
+  document.getElementById('profileMenu').classList.toggle('show');
+}
+function closeProfileMenu(){
+  document.getElementById('profileMenu').classList.remove('show');
+}
+document.addEventListener('click', ()=> closeProfileMenu());
+
+function openProfileModal(){
+  document.getElementById('pfName').value = currentUser.name;
+  document.getElementById('pfRole').value = currentUser.role;
+  document.getElementById('pfDept').value = currentUser.dept;
+  document.getElementById('pfEmail').value = currentUser.email;
+  document.getElementById('profileAvatarPreview').textContent = getInitials(currentUser.name);
+  const roleSelect = document.getElementById('pfRole');
+  roleSelect.disabled = currentUser.role !== 'Super Admin';
+  document.getElementById('pfRoleNote').style.display = currentUser.role !== 'Super Admin' ? 'block' : 'none';
+  document.getElementById('pfName').oninput = e=>{
+    document.getElementById('profileAvatarPreview').textContent = getInitials(e.target.value || 'HR Admin');
+  };
+  document.getElementById('profileOverlay').classList.add('show');
+}
+function closeProfileModal(){
+  document.getElementById('profileOverlay').classList.remove('show');
+}
+async function saveProfile(){
+  const name = document.getElementById('pfName').value.trim() || currentUser.name;
+  const role = document.getElementById('pfRole').disabled ? currentUser.role : document.getElementById('pfRole').value;
+  const dept = document.getElementById('pfDept').value.trim();
+
+  try{
+    await apiFetch('accounts.php', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'update_profile', name, department: dept, role })
+    });
+  }catch(err){
+    showToast('🚫 ' + err.message);
+    return;
+  }
+
+  currentUser = { ...currentUser, name, role, dept };
+  renderUserChrome();
+  applyRolePermissions();
+  closeProfileModal();
+  showToast('✅ Profile updated.');
+}
+
+function openSettingsModal(){
+  document.getElementById('setNotify').checked = appSettings.notify;
+  document.getElementById('setAutoReport').checked = appSettings.autoOpenReport;
+  document.getElementById('setCompact').checked = appSettings.compact;
+  document.getElementById('setDefaultDiv').value = appSettings.defaultDivision;
+  document.getElementById('settingsOverlay').classList.add('show');
+}
+function closeSettingsModal(){
+  document.getElementById('settingsOverlay').classList.remove('show');
+}
+function saveSettings(){
+  appSettings.notify = document.getElementById('setNotify').checked;
+  appSettings.autoOpenReport = document.getElementById('setAutoReport').checked;
+  appSettings.compact = document.getElementById('setCompact').checked;
+  appSettings.defaultDivision = document.getElementById('setDefaultDiv').value;
+
+  document.body.classList.toggle('compact-rows', appSettings.compact);
+  if(appSettings.defaultDivision){
+    document.getElementById('fDivision').value = appSettings.defaultDivision;
+    applyFilters();
+  }
+  closeSettingsModal();
+  showToast('✅ Settings saved.');
+  logAudit('System', `Account settings updated (notify: ${appSettings.notify ? 'on' : 'off'}, auto-open report: ${appSettings.autoOpenReport ? 'on' : 'off'}, compact rows: ${appSettings.compact ? 'on' : 'off'}, default division: ${appSettings.defaultDivision || 'All'})`);
+}
+
+/* ---- Auth gate: login / register / logout ---- */
+function showAuthView(view){
+  document.getElementById('loginView').style.display = view === 'login' ? '' : 'none';
+  document.getElementById('registerView').style.display = view === 'register' ? '' : 'none';
+  document.getElementById('loginStatus').className = 'upload-status';
+  document.getElementById('loginStatus').textContent = '';
+  document.getElementById('registerStatus').className = 'upload-status';
+  document.getElementById('registerStatus').textContent = '';
+}
+
+async function doLogin(){
+  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const password = document.getElementById('loginPassword').value;
+  const st = document.getElementById('loginStatus');
+  if(!email || !password){
+    st.className = 'upload-status error'; st.textContent = 'Please enter your email and password.'; return;
+  }
+
+  let json;
+  try{
+    json = await apiFetch('accounts.php', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'login', email, password })
+    });
+  }catch(err){
+    st.className = 'upload-status error'; st.textContent = err.message; return;
+  }
+
+  currentUser = json.user; // { id, name, email, dept, role }
+  document.getElementById('loginPassword').value = '';
+  document.getElementById('authGate').style.display = 'none';
+  document.getElementById('appRoot').style.display = '';
+  renderUserChrome();
+  applyRolePermissions();
+  await loadRequisitionsFromServer();
+  startBadgePolling();
+  showToast(`👋 Welcome, ${currentUser.name}.`);
+}
+
+// Polling berkala supaya badge notifikasi (Approvals & Sync Database) selalu terkini
+// tanpa perlu Super Admin melakukan aksi apa pun — otomatis update tiap 30 detik.
+let badgePollInterval = null;
+function startBadgePolling(){
+  stopBadgePolling();
+  if(!currentUser) return;
+  updateTodoBadge(); // langsung sekali saat login, tidak perlu nunggu interval pertama
+  badgePollInterval = setInterval(()=>{
+    updateTodoBadge();
+    if(currentUser.role === 'Super Admin'){
+      updatePendingBadge();
+      updateSyncPendingBadge();
+    }
+  }, 30000);
+}
+function stopBadgePolling(){
+  if(badgePollInterval){ clearInterval(badgePollInterval); badgePollInterval = null; }
+}
+
+async function doRegister(){
+  const name = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim().toLowerCase();
+  const password = document.getElementById('regPassword').value;
+  const password2 = document.getElementById('regPassword2').value;
+  const dept = document.getElementById('regDept').value.trim();
+  const requestedRole = document.getElementById('regRole').value;
+  const st = document.getElementById('registerStatus');
+
+  if(!name || !email || !password || !dept){
+    st.className = 'upload-status error'; st.textContent = 'Please fill in all fields.'; return;
+  }
+  if(!/^\S+@\S+\.\S+$/.test(email)){
+    st.className = 'upload-status error'; st.textContent = 'Please enter a valid email address.'; return;
+  }
+  if(password.length < 6){
+    st.className = 'upload-status error'; st.textContent = 'Password must be at least 6 characters.'; return;
+  }
+  if(password !== password2){
+    st.className = 'upload-status error'; st.textContent = 'Passwords do not match.'; return;
+  }
+
+  try{
+    await apiFetch('accounts.php', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'register', name, email, password, department: dept, requested_role: requestedRole })
+    });
+  }catch(err){
+    st.className = 'upload-status error'; st.textContent = err.message; return;
+  }
+
+  st.className = 'upload-status success';
+  st.textContent = `✅ Account request submitted. A Super Admin will review and approve your access as "${requestedRole}" soon.`;
+  ['regName','regEmail','regPassword','regPassword2','regDept'].forEach(id=> document.getElementById(id).value = '');
+  setTimeout(()=> showAuthView('login'), 2200);
+}
+
+async function doLogout(){
+  if(!confirm('Log out of ER System?')) return;
+  try{ await apiFetch('accounts.php', { method:'POST', body: JSON.stringify({ action:'logout' }) }); }catch(err){ /* proceed anyway */ }
+  stopBadgePolling();
+  currentUser = null;
+  data = [];
+  document.getElementById('appRoot').style.display = 'none';
+  document.getElementById('authGate').style.display = 'flex';
+  showAuthView('login');
+}
+
+function applyRolePermissions(){
+  const perms = ROLE_PERMISSIONS[currentUser.role] || ROLE_PERMISSIONS['HR Staff'];
+  document.getElementById('navDashboard').style.display = perms.dashboard ? '' : 'none';
+  document.getElementById('navReports').style.display = perms.reports ? '' : 'none';
+  document.getElementById('navUpload').style.display = perms.uploadData ? '' : 'none';
+  const btnUpload = document.getElementById('btnUploadInline');
+  if(btnUpload) btnUpload.style.display = perms.uploadData ? '' : 'none';
+  document.getElementById('navAudit').style.display = perms.auditLog ? '' : 'none';
+  document.getElementById('navApprovals').style.display = perms.approvals ? '' : 'none';
+  document.getElementById('navSync').style.display = perms.syncDatabase ? '' : 'none';
+  document.getElementById('navOnProcess').style.display = perms.onProcess ? '' : 'none';
+  document.getElementById('navTodo').style.display = perms.todoList ? '' : 'none';
+
+  const landing = perms.dashboard ? 'dashboard' : perms.reports ? 'reports' : perms.uploadData ? 'dashboard' : perms.approvals ? 'approvals' : 'dashboard';
+  showPage(landing);
+  updatePendingBadge();
+  updateSyncPendingBadge();
+}
+
+let accountsCache = []; // hasil terakhir dari accounts.php action=list (Super Admin saja)
+
+async function updatePendingBadge(){
+  if(!currentUser || currentUser.role !== 'Super Admin') return;
+  try{
+    const json = await apiFetch('accounts.php', { method:'POST', body: JSON.stringify({ action:'list' }) });
+    accountsCache = json.data || [];
+  }catch(err){ return; }
+  const pending = accountsCache.filter(a=>a.status === 'Pending').length;
+  const badge = document.getElementById('pendingBadge');
+  if(pending > 0){ badge.style.display = 'inline-block'; badge.textContent = pending; }
+  else { badge.style.display = 'none'; }
+}
+
+/* ---- Super Admin: approvals ---- */
+let approvalsFilteredRows = [];
+let approvalsPageNum = 1;
+
+async function renderApprovals(){
+  let json;
+  try{
+    json = await apiFetch('accounts.php', { method:'POST', body: JSON.stringify({ action:'list' }) });
+  }catch(err){
+    showToast('🚫 ' + err.message);
+    return;
+  }
+  accountsCache = json.data || [];
+
+  const search = document.getElementById('apSearch').value.toLowerCase();
+  const status = document.getElementById('apStatus').value;
+  approvalsFilteredRows = accountsCache.filter(a=>{
+    if(status && a.status !== status) return false;
+    if(search && !(`${a.name} ${a.email}`.toLowerCase().includes(search))) return false;
+    return true;
+  }).sort((a,b)=> new Date(b.created_at) - new Date(a.created_at));
+
+  approvalsPageNum = 1;
+  renderApprovalsTablePage();
+}
+
+function goToApprovalsPage(n){
+  approvalsPageNum = n;
+  renderApprovalsTablePage();
+}
+
+function renderApprovalsTablePage(){
+  const rows = approvalsFilteredRows;
+  const body = document.getElementById('approvalsTableBody');
+  const noRes = document.getElementById('approvalsNoResults');
+  const countTag = document.getElementById('approvalsCount');
+  body.innerHTML = '';
+  countTag.textContent = `${rows.length} of ${accountsCache.length} account(s)`;
+  if(!rows.length){
+    noRes.style.display = 'block';
+    renderPaginationControls('approvalsPagination', 0, 1, 'goToApprovalsPage');
+    return;
+  }
+  noRes.style.display = 'none';
+
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  if(approvalsPageNum > totalPages) approvalsPageNum = totalPages;
+  const start = (approvalsPageNum - 1) * PAGE_SIZE;
+  const pageRows = rows.slice(start, start + PAGE_SIZE);
+
+  pageRows.forEach(a=>{
+    const tr = document.createElement('tr');
+    const statusBadgeClass = a.status === 'Approved' ? 'Open' : a.status === 'Rejected' ? 'Rejected' : 'Waiting';
+    const roleOptions = ASSIGNABLE_ROLES.map(r=>
+      `<option value="${r}" ${((a.role||a.requested_role)===r) ? 'selected' : ''}>${r}</option>`
+    ).join('');
+
+    let actionsHtml = '';
+    if(a.status === 'Pending'){
+      actionsHtml = `<button class="btn btn-green" style="padding:6px 10px;font-size:12px;" onclick="approveAccount(${a.id})">✔ Approve</button>
+        <button class="btn btn-outline" style="padding:6px 10px;font-size:12px;" onclick="rejectAccount(${a.id})">✕ Reject</button>`;
+    } else if(a.status === 'Approved'){
+      actionsHtml = a.id === currentUser.id
+        ? `<span style="color:var(--muted);font-size:12px;">This is you</span>`
+        : `<button class="btn btn-outline" style="padding:6px 10px;font-size:12px;" onclick="updateAccountRole(${a.id})">💾 Update Role</button>
+           <button class="btn btn-outline" style="padding:6px 10px;font-size:12px;color:#dc2626;" onclick="revokeAccount(${a.id})">🚫 Revoke</button>`;
+    } else {
+      actionsHtml = `<button class="btn btn-outline" style="padding:6px 10px;font-size:12px;" onclick="approveAccount(${a.id})">↺ Re-approve</button>`;
+    }
+
+    tr.innerHTML = `<td>${a.name}</td><td>${a.email}</td><td>${a.department||'—'}</td>
+      <td>${a.requested_role}</td>
+      <td><span class="badge ${statusBadgeClass}">${a.status}</span></td>
+      <td><select id="roleSelect-${a.id}" ${a.status==='Rejected' ? 'disabled' : ''} style="padding:5px 8px;border-radius:6px;border:1px solid var(--line);font-size:12.5px;">${roleOptions}</select></td>
+      <td style="white-space:nowrap;display:flex;gap:6px;">${actionsHtml}</td>`;
+    body.appendChild(tr);
+  });
+
+  renderPaginationControls('approvalsPagination', rows.length, approvalsPageNum, 'goToApprovalsPage');
+}
+
+async function approveAccount(id){
+  const select = document.getElementById(`roleSelect-${id}`);
+  const assignedRole = select ? select.value : null;
+  try{
+    await apiFetch('accounts.php', { method:'POST', body: JSON.stringify({ action:'approve', id, role: assignedRole }) });
+  }catch(err){ showToast('🚫 ' + err.message); return; }
+  showToast(`✅ Account approved as ${assignedRole}.`);
+  renderApprovals();
+  updatePendingBadge();
+}
+
+async function rejectAccount(id){
+  const acc = accountsCache.find(a=>a.id === id);
+  if(!confirm(`Reject account request from ${acc ? acc.name : 'this user'}?`)) return;
+  try{
+    await apiFetch('accounts.php', { method:'POST', body: JSON.stringify({ action:'reject', id }) });
+  }catch(err){ showToast('🚫 ' + err.message); return; }
+  showToast('Account request rejected.');
+  renderApprovals();
+  updatePendingBadge();
+}
+
+async function updateAccountRole(id){
+  const select = document.getElementById(`roleSelect-${id}`);
+  const newRole = select.value;
+  try{
+    await apiFetch('accounts.php', { method:'POST', body: JSON.stringify({ action:'update_role', id, role: newRole }) });
+  }catch(err){ showToast('🚫 ' + err.message); return; }
+  showToast(`✅ Access level updated to ${newRole}.`);
+  renderApprovals();
+}
+
+async function revokeAccount(id){
+  const acc = accountsCache.find(a=>a.id === id);
+  if(!confirm(`Revoke access for ${acc ? acc.name : 'this user'}? They will no longer be able to sign in.`)) return;
+  try{
+    await apiFetch('accounts.php', { method:'POST', body: JSON.stringify({ action:'revoke', id }) });
+  }catch(err){ showToast('🚫 ' + err.message); return; }
+  showToast('Access revoked.');
+  renderApprovals();
+}
+
+document.getElementById('apSearch').addEventListener('input', renderApprovals);
+document.getElementById('apStatus').addEventListener('change', renderApprovals);
+
+
+let dashboardRows = [];
+let dashboardPageNum = 1;
+
+function renderTable(rows){
+  dashboardRows = rows;
+  dashboardPageNum = 1;
+  renderDashboardTablePage();
+}
+
+function goToDashboardPage(n){
+  dashboardPageNum = n;
+  renderDashboardTablePage();
+}
+
+function renderDashboardTablePage(){
+  const body = document.getElementById('tableBody');
+  const noRes = document.getElementById('noResults');
+  body.innerHTML = "";
+  if(dashboardRows.length === 0){
+    noRes.style.display="block";
+    renderPaginationControls('dashboardPagination', 0, 1, 'goToDashboardPage');
+    return;
+  }
+  noRes.style.display="none";
+  const totalPages = Math.max(1, Math.ceil(dashboardRows.length / PAGE_SIZE));
+  if(dashboardPageNum > totalPages) dashboardPageNum = totalPages;
+  const start = (dashboardPageNum - 1) * PAGE_SIZE;
+  dashboardRows.slice(start, start + PAGE_SIZE).forEach(r=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${r.er}</td><td>${r.pos}</td><td>${r.div}</td>
+      <td><span class="badge ${statusClass[r.status]}">${statusLabel[r.status]}</span></td>
+      <td>${r.loc}</td><td>${r.date}</td>`;
+    body.appendChild(tr);
+  });
+  renderPaginationControls('dashboardPagination', dashboardRows.length, dashboardPageNum, 'goToDashboardPage');
+}
+renderTable(data);
+
+async function loadRequisitionsFromServer(filters = {}){
+  let json;
+  try{
+    const qs = new URLSearchParams(filters).toString();
+    json = await apiFetch(`requisitions.php${qs ? '?' + qs : ''}`, { method:'GET' });
+  }catch(err){
+    showToast('🚫 Failed to load requisitions: ' + err.message);
+    return;
+  }
+  data.length = 0;
+  (json.data || []).forEach(row=>{
+    data.push({
+      er: row.er_no, pos: row.position || 'Not Specified', div: row.division || '—',
+      status: row.status, loc: row.location || '—', date: row.req_date || '—'
+    });
+  });
+  renderTable(data);
+  recalcAll();
+  populateDivisionOptions();
+  loadActivityFeed();
+  loadRecruitmentFunnel();
+}
+
+// Isi ulang dropdown Division (Dashboard, Reports, Settings) sesuai divisi yang benar-benar ada di database,
+// menggantikan daftar demo (IT/Finance/Marketing/Sales/Operations) yang sudah tidak relevan.
+function populateDivisionOptions(){
+  const divisions = [...new Set(data.map(r=>r.div).filter(Boolean))].sort();
+  ['fDivision','rDivision','setDefaultDiv'].forEach(id=>{
+    const sel = document.getElementById(id);
+    if(!sel) return;
+    const current = sel.value;
+    sel.innerHTML = '<option value="">All Divisions</option>' + divisions.map(d=>`<option value="${d}">${d}</option>`).join('');
+    if(divisions.includes(current)) sel.value = current;
+  });
+}
+
+/* ---------------- Aktivitas Terbaru - Detail (activity feed) ---------------- */
+function formatRelativeTime(date){
+  if(!date || isNaN(date.getTime())) return '';
+  const now = new Date();
+  const diffMs = now - date;
+  const diffMin = Math.floor(diffMs / 60000);
+  const diffHr = Math.floor(diffMin / 60);
+  const diffDay = Math.floor(diffHr / 24);
+  if(diffMin < 2) return 'Baru saja';
+  if(diffMin < 60) return `${diffMin} menit lalu`;
+  if(diffHr < 24) return `${diffHr} jam lalu`;
+  if(diffDay === 1) return 'Kemarin';
+  if(diffDay < 30) return `${diffDay} hari lalu`;
+  return date.toLocaleDateString('id-ID', {day:'2-digit', month:'short', year:'numeric'});
+}
+
+const ACTION_ACCENT = {
+  'Data Sync Approval': {color:'#22a35e', name:'Green Accent',  code:'DATA_SYNC_APPROVAL'},
+  'Account Approval':   {color:'#3b6fd8', name:'Blue Accent',   code:'ACCOUNT_APPROVAL'},
+  'Upload Data':   {color:'#3b6fd8', name:'Blue Accent',   code:'UPLOAD_DATA'},
+  'System':        {color:'#6b5ca5', name:'Indigo Accent', code:'SYSTEM'},
+  'Filter Table':  {color:'#f5a623', name:'Yellow Accent', code:'FILTER_TABLE'},
+  'Export':        {color:'#17696b', name:'Teal Accent',   code:'EXPORT'},
+  'Report':        {color:'#8e4c7d', name:'Plum Accent',   code:'GENERATE_REPORT'},
+};
+function actionAccent(action){
+  return ACTION_ACCENT[action] || {color:'#6b7280', name:'Gray Accent', code:String(action||'ACTIVITY').toUpperCase().replace(/[^A-Z0-9]+/g,'_')};
+}
+
+async function loadActivityFeed(){
+  const feed = document.getElementById('activityFeed');
+  if(!feed) return;
+  feed.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:20px 0;text-align:center;">Loading…</div>';
+
+  let items = [];
+  try{
+    const json = await apiFetch('audit_log.php?feed=1&limit=8', { method:'GET' });
+    items = (json.data || []).map(row=>{
+      const accent = actionAccent(row.action);
+      return {
+        date: new Date(String(row.time).replace(' ', 'T')),
+        badge: row.action,
+        accent,
+        actionCode: accent.code,
+        bodyHtml: row.details || '—',
+        actorName: row.user || 'Unknown',
+        actorRole: row.role || '—',
+      };
+    });
+  }catch(err){
+    feed.innerHTML = `<div style="color:var(--muted);font-size:13px;padding:20px 0;text-align:center;">Aktivitas tidak tersedia: ${err.message}</div>`;
+    return;
+  }
+
+  renderActivityFeed(items);
+}
+
+function renderActivityFeed(items){
+  const feed = document.getElementById('activityFeed');
+  if(!items.length){
+    feed.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:20px 0;text-align:center;">No recent activity.</div>';
+    return;
+  }
+  feed.innerHTML = items.map(it=>{
+    const initials = it.actorName.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    return `
+    <div class="activity-item">
+      <div class="activity-head">
+        <div class="activity-head-left">
+          <b style="color:${it.accent.color};">${it.badge}</b>
+          <span style="color:${it.accent.color};font-weight:600;">(${it.accent.name})</span>
+          <span class="activity-sep">|</span>
+          <span class="activity-time">${formatRelativeTime(it.date)}</span>
+          <span class="activity-sep">|</span>
+          <span class="activity-code">${it.actionCode}</span>
+        </div>
+        <div class="activity-actor">
+          ${it.actorName} | ${it.actorRole}
+          <span class="avatar-sm">${initials}</span>
+        </div>
+      </div>
+      <div class="activity-body">${it.bodyHtml}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ---------------- Recruitment Funnel (Dashboard) ---------------- */
+// Tahapan funnel diambil dari data riwayat proses rekrutmen (tabel `proses`),
+// dipetakan ke urutan pipeline yang bermakna sebagai corong (funnel).
+const FUNNEL_STAGES = [
+  {stage:'Job Posting',           label:'Job Posting',          icon:'📢', color:'#7EC8E3'}, // Sky Blue
+  {stage:'Seleksi CV',            label:'Seleksi CV',           icon:'📋', color:'#4682B4'}, // Steel Blue
+  {stage:'Assessment',            label:'Assessment',           icon:'📝', color:'#1F3864'}, // Navy Blue
+  {stage:'Interview',             label:'Interview',            icon:'🗣️', color:'#4B3F8C'}, // Indigo
+  {stage:'MCU',                   label:'MCU',                  icon:'🏥', color:'#8E4C7D'}, // Plum
+  {stage:'Offering',              label:'Offering',             icon:'📩', color:'#17696B'}, // Dark Teal
+  {stage:'Accomodation Check',    label:'Accomodation Check',   icon:'🏠', color:'#3E9B8C'}, // Teal Green
+  {stage:'Kelengkapan Dokumen',   label:'Kelengkapan Dokumen',  icon:'📁', color:'#7FD8BE'}, // Mint Green
+  {stage:'Pembuatan ID',          label:'Pembuatan ID',         icon:'🪪', color:'#9CAF88'}, // Sage Green
+  {stage:'Request Training',      label:'Request Training',     icon:'🎓', color:'#A9D18C'}, // Light Green
+  {stage:'Hired',                 label:'Hired',                icon:'🤝', color:'#2E8B57'}, // Emerald Green
+];
+
+async function loadRecruitmentFunnel(){
+  const wrap = document.getElementById('funnelWrap');
+  try{
+    const json = await apiFetch('proses.php', { method:'GET' });
+    const counts = {};
+    (json.data || []).forEach(row=>{ counts[row.stage_name] = Number(row.sample_count) || 0; });
+    renderFunnel(counts);
+  }catch(err){
+    wrap.innerHTML = `<div style="color:var(--muted);font-size:13px;padding:20px 0;text-align:center;">Funnel data unavailable: ${err.message}</div>`;
+  }
+}
+
+function renderFunnel(counts){
+  const wrap = document.getElementById('funnelWrap');
+  const values = FUNNEL_STAGES.map(s => counts[s.stage] || 0);
+
+  // Lebar tiap tingkat TETAP (bertingkat rapi, menyatu jadi satu bentuk corong),
+  // tidak dipengaruhi besar/kecilnya angka. Sudutnya dihaluskan dengan border-radius.
+  const n = FUNNEL_STAGES.length;
+  const maxW = 100, minW = 20;
+  const levels = Array.from({length: n + 1}, (_, i) => maxW - (maxW - minW) * i / n);
+
+  const segments = FUNNEL_STAGES.map((s, i)=>{
+    const top = levels[i], bottom = levels[i + 1];
+    const lt = (100 - top) / 2, rt = 100 - lt;
+    const lb = (100 - bottom) / 2, rb = 100 - lb;
+    const clip = `polygon(${lt}% 0%, ${rt}% 0%, ${rb}% 100%, ${lb}% 100%)`;
+    const radiusStyle = i === 0 ? 'border-radius:14px 14px 0 0;' : i === n - 1 ? 'border-radius:0 0 10px 10px;' : '';
+    return `<div class="funnel-seg" style="background:${s.color};clip-path:${clip};${radiusStyle}">
+      <span class="funnel-value">${values[i]}</span>
+    </div>`;
+  }).join('');
+
+  const stats = FUNNEL_STAGES.map((s, i)=>`
+    <div class="funnel-stat-row">
+      <span class="funnel-num" style="color:${s.color};">${values[i]}</span>
+      <span class="funnel-label">${s.label}</span>
+      <span class="funnel-arrow"></span>
+    </div>`).join('');
+
+  wrap.innerHTML = `
+    <div class="funnel-container">
+      <div class="funnel-graphic">${segments}</div>
+      <div class="funnel-stats">${stats}</div>
+    </div>`;
+}
+
+function applyFilters(){
+  const pos = document.getElementById('fPosition').value.toLowerCase();
+  const div = document.getElementById('fDivision').value;
+  const status = document.getElementById('fStatus').value;
+  const filtered = data.filter(r=>
+    (!pos || r.pos.toLowerCase().includes(pos)) &&
+    (!div || r.div === div) &&
+    (!status || r.status === status)
+  );
+  renderTable(filtered);
+}
+function applyFiltersManual(){
+  applyFilters();
+  const pos = document.getElementById('fPosition').value;
+  const div = document.getElementById('fDivision').value;
+  const status = document.getElementById('fStatus').value;
+  const bits = [];
+  if(pos) bits.push(`position contains "${pos}"`);
+  if(div) bits.push(`division = ${div}`);
+  if(status) bits.push(`status = ${status}`);
+  logAudit('Filter Table', bits.length ? `Filtered requisition list by ${bits.join(', ')}` : 'Cleared all filters on requisition list');
+}
+document.getElementById('fPosition').addEventListener('input', applyFilters);
+document.getElementById('fDivision').addEventListener('change', applyFilters);
+document.getElementById('fStatus').addEventListener('change', applyFilters);
+
+function exportExcel(){
+  const header = ["ER No","Position","Division","Status","Location","Date"];
+  const rows = data.map(r=>[r.er,r.pos,r.div,statusLabel[r.status],r.loc,r.date]);
+  let csv = [header, ...rows].map(row=>row.join(",")).join("\n");
+  const blob = new Blob([csv], {type:"text/csv"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = "employee_requisitions.csv"; a.click();
+  URL.revokeObjectURL(url);
+  logAudit('Export', `Exported ${data.length} requisitions from the Dashboard list to CSV`);
+}
+
+// Bar chart
+const divisionChart = new Chart(document.getElementById('divisionChart'), {
+  type: 'bar',
+  data: {
+    labels: [],
+    datasets: [
+      {label:'Open', data:[], backgroundColor:'#3b6fd8', borderRadius:5},
+      {label:'Waiting', data:[], backgroundColor:'#f5a623', borderRadius:5},
+      {label:'Closed', data:[], backgroundColor:'#22a35e', borderRadius:5},
+      {label:'Rejected', data:[], backgroundColor:'#e5484d', borderRadius:5}
+    ]
+  },
+  options: {
+    responsive:true,
+    plugins:{ legend:{ position:'bottom', labels:{ boxWidth:10, font:{size:11} } } },
+    scales:{ y:{ beginAtZero:true, grid:{ color:'#f0f1f5' } }, x:{ grid:{ display:false } } }
+  }
+});
+
+// Recalculate Quick Stats + division chart from the live `data` array
+function recalcAll(){
+  const counts = {Open:0, Waiting:0, Closed:0, Rejected:0};
+  const divisions = {};
+  data.forEach(r=>{
+    if(counts[r.status] === undefined) counts[r.status] = 0;
+    counts[r.status]++;
+    if(!divisions[r.div]) divisions[r.div] = {Open:0, Waiting:0, Closed:0, Rejected:0};
+    divisions[r.div][r.status] = (divisions[r.div][r.status]||0) + 1;
+  });
+
+  document.getElementById('statOpen').textContent = counts.Open;
+  document.getElementById('statWaiting').textContent = counts.Waiting;
+  document.getElementById('statClosed').textContent = counts.Closed;
+  document.getElementById('statRejected').textContent = counts.Rejected;
+
+  const divLabels = Object.keys(divisions);
+  divisionChart.data.labels = divLabels;
+  divisionChart.data.datasets[0].data = divLabels.map(d=>divisions[d].Open);
+  divisionChart.data.datasets[1].data = divLabels.map(d=>divisions[d].Waiting);
+  divisionChart.data.datasets[2].data = divLabels.map(d=>divisions[d].Closed);
+  divisionChart.data.datasets[3].data = divLabels.map(d=>divisions[d].Rejected);
+  divisionChart.update();
+}
+recalcAll();
+
+/* ---------------- Upload Data feature ---------------- */
+let pendingRows = []; // rows parsed from the uploaded file, before confirming
+let lastUploadedFileName = "";
+
+function openUploadModal(){
+  if(currentUser && !(ROLE_PERMISSIONS[currentUser.role]||{}).uploadData){
+    showToast('🚫 Your access level does not permit uploading data.');
+    return;
+  }
+  document.getElementById('uploadOverlay').classList.add('show');
+}
+document.getElementById('uploadOverlay').addEventListener('click', e=>{
+  if(e.target.id === 'uploadOverlay') closeUploadModal();
+});
+document.addEventListener('keydown', e=>{
+  if(e.key === 'Escape' && document.getElementById('uploadOverlay').classList.contains('show')) closeUploadModal();
+});
+['profileOverlay','settingsOverlay'].forEach(id=>{
+  const el = document.getElementById(id);
+  el.addEventListener('click', e=>{ if(e.target.id === id) el.classList.remove('show'); });
+});
+document.addEventListener('keydown', e=>{
+  if(e.key !== 'Escape') return;
+  document.getElementById('profileOverlay').classList.remove('show');
+  document.getElementById('settingsOverlay').classList.remove('show');
+});
+function closeUploadModal(){
+  document.getElementById('uploadOverlay').classList.remove('show');
+  resetUploadState();
+}
+function resetUploadState(){
+  pendingRows = [];
+  document.getElementById('fileInput').value = "";
+  document.getElementById('fileChipWrap').innerHTML = "";
+  document.getElementById('previewWrap').style.display = "none";
+  document.getElementById('previewBody').innerHTML = "";
+  const st = document.getElementById('uploadStatus');
+  st.className = "upload-status";
+  st.textContent = "";
+  document.getElementById('confirmUploadBtn').disabled = true;
+}
+
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+
+fileInput.addEventListener('change', e=>{
+  if(e.target.files.length) handleFile(e.target.files[0]);
+});
+dropzone.addEventListener('dragover', e=>{ e.preventDefault(); dropzone.classList.add('drag'); });
+dropzone.addEventListener('dragleave', ()=> dropzone.classList.remove('drag'));
+dropzone.addEventListener('drop', e=>{
+  e.preventDefault();
+  dropzone.classList.remove('drag');
+  if(e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+
+function showStatus(type, msg){
+  const st = document.getElementById('uploadStatus');
+  st.className = "upload-status " + type;
+  st.textContent = msg;
+}
+
+function handleFile(file){
+  resetUploadState();
+  lastUploadedFileName = file.name;
+  document.getElementById('fileChipWrap').innerHTML =
+    `<div class="file-chip">📄 ${file.name} <button onclick="resetUploadState()">✕</button></div>`;
+
+  const ext = file.name.split('.').pop().toLowerCase();
+  const reader = new FileReader();
+
+  if(ext === 'csv'){
+    reader.onload = ev => processRows(csvToRows(ev.target.result));
+    reader.onerror = () => showStatus('error','Failed to read the file.');
+    reader.readAsText(file);
+  } else if(ext === 'xlsx' || ext === 'xls'){
+    reader.onload = ev => {
+      try{
+        const wb = XLSX.read(ev.target.result, {type:'array'});
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet, {defval:''});
+        processRows(rows);
+      }catch(err){
+        showStatus('error','Could not parse the Excel file. Make sure it is a valid .xlsx/.xls file.');
+      }
+    };
+    reader.onerror = () => showStatus('error','Failed to read the file.');
+    reader.readAsArrayBuffer(file);
+  } else {
+    showStatus('error','Unsupported file type. Please upload a .csv, .xlsx, or .xls file.');
+  }
+}
+
+function csvToRows(text){
+  const lines = text.split(/\r?\n/).filter(l=>l.trim().length);
+  if(!lines.length) return [];
+  const headers = splitCsvLine(lines[0]);
+  return lines.slice(1).map(line=>{
+    const cells = splitCsvLine(line);
+    const obj = {};
+    headers.forEach((h,i)=> obj[h.trim()] = (cells[i]||'').trim());
+    return obj;
+  });
+}
+function splitCsvLine(line){
+  const out = []; let cur = ""; let inQ = false;
+  for(let i=0;i<line.length;i++){
+    const c = line[i];
+    if(c === '"'){ inQ = !inQ; }
+    else if(c === ',' && !inQ){ out.push(cur); cur=""; }
+    else cur += c;
+  }
+  out.push(cur);
+  return out;
+}
+
+const headerAliases = {
+  er:['er no','erno','er number','er id','id','er_no'],
+  status:['er status updated','status','er status'],
+  pos:['position','posisi','job title','title'],
+  posNum:['number position','position number','position no','posno'],
+  div:['name division','division','divisi','department','dept'],
+  workLoc:['work location','location','lokasi','city','kota'],
+  grade:['grade'],
+  hiringSrc:['hiring source','source'],
+  date:['er open (date)','er open','date','tanggal','created date','date created']
+};
+function normalizeKey(k){
+  return String(k).toLowerCase().replace(/\./g,'').trim();
+}
+function mapRow(raw){
+  const flat = {};
+  Object.keys(raw).forEach(k=> flat[normalizeKey(k)] = raw[k]);
+  const pick = field => {
+    for(const alias of headerAliases[field]){
+      if(flat[alias] !== undefined && flat[alias] !== '') return String(flat[alias]).trim();
+    }
+    return "";
+  };
+  let status = pick('status');
+  const sLower = status.toLowerCase();
+  if(sLower.includes('wait')) status = 'Waiting';
+  else if(sLower.includes('reject') || sLower.includes('cancel')) status = 'Rejected';
+  else if(sLower.includes('close')) status = 'Closed';
+  else if(sLower.includes('open') || sLower.includes('approve')) status = 'Open';
+
+  return {
+    er: pick('er'),
+    status: status,
+    pos: pick('pos'),
+    posNum: pick('posNum'),
+    div: pick('div'),
+    workLoc: pick('workLoc'),
+    grade: pick('grade'),
+    hiringSrc: pick('hiringSrc'),
+    date: pick('date')
+  };
+}
+
+function processRows(rawRows){
+  if(!rawRows.length){
+    showStatus('error','No rows found in this file.');
+    return;
+  }
+  pendingRows = rawRows.map(mapRow);
+  renderPreview();
+}
+
+function renderPreview(){
+  const body = document.getElementById('previewBody');
+  body.innerHTML = "";
+  let validCount = 0;
+  pendingRows.forEach(r=>{
+    const isValid = r.er && r.pos && r.div;
+    if(isValid) validCount++;
+    const tr = document.createElement('tr');
+    if(!isValid) tr.classList.add('row-invalid');
+    tr.innerHTML = `<td>${r.er||'—'}</td><td>${r.status||'—'}</td><td>${r.pos||'—'}</td>
+      <td>${r.posNum||'—'}</td><td>${r.div||'—'}</td><td>${r.workLoc||'—'}</td>
+      <td>${r.grade||'—'}</td><td>${r.hiringSrc||'—'}</td><td>${r.date||'—'}</td>`;
+    body.appendChild(tr);
+  });
+  document.getElementById('previewWrap').style.display = "block";
+  document.getElementById('previewTitle').textContent =
+    `Preview — ${pendingRows.length} row(s) found, ${validCount} valid`;
+
+  if(validCount === 0){
+    showStatus('error','No valid rows detected. Check that ER No, Position, and Name Division columns are filled correctly.');
+    document.getElementById('confirmUploadBtn').disabled = true;
+  } else if(validCount < pendingRows.length){
+    showStatus('info', `${validCount} of ${pendingRows.length} rows are valid and will be added. Rows highlighted in red will be skipped.`);
+    document.getElementById('confirmUploadBtn').disabled = false;
+  } else {
+    showStatus('info', `${validCount} row(s) ready to be added to the requisition list.`);
+    document.getElementById('confirmUploadBtn').disabled = false;
+  }
+}
+
+async function confirmUpload(){
+  const validRows = pendingRows.filter(r=> r.er && r.pos && r.div);
+  if(!validRows.length) return;
+
+  const payload = validRows.map(r=>({
+    er_no: r.er, status: r.status, position: r.pos, position_number: r.posNum,
+    division: r.div, work_location: r.workLoc, grade: r.grade, hiring_source: r.hiringSrc, date: r.date
+  }));
+
+  let json;
+  try{
+    json = await apiFetch('sync.php', { method:'POST', body: JSON.stringify({ action:'submit', rows: payload }) });
+  }catch(err){
+    showToast('🚫 Upload failed: ' + err.message);
+    return;
+  }
+
+  closeUploadModal();
+  const invalidCount = pendingRows.length - validRows.length;
+  showToast(`📋 ${json.queued} row(s) submitted for Super Admin approval, ${json.skipped_unchanged} unchanged (no action needed)${invalidCount || json.skipped_invalid ? `, ${json.skipped_invalid || invalidCount} invalid row(s) skipped` : ''}.`);
+  updateSyncPendingBadge();
+}
+
+function downloadTemplate(){
+  const header = "ER No,ER Status Updated,Position,Number Position,Name Division,Work Location,Grade,Hiring Source,ER Open (Date)";
+  const example = "13200,Open,Example Position,45001,IT,JKT,7,Internal,25/07/2026";
+  const csv = header + "\n" + example + "\n";
+  const blob = new Blob([csv], {type:"text/csv"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = "er_upload_template.csv"; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function downloadTemplateExcel(){
+  const headers = ["ER No","ER Status Updated","Position","Number Position","Name Division","Work Location","Grade","Hiring Source","ER Open (Date)"];
+  const examples = [
+    [13200,"Open","Example Position",45001,"IT","JKT",7,"Internal","25/07/2026"],
+    [13201,"Waiting for Approval","Finance Analyst",45002,"Finance","HL",6,"External","26/07/2026"],
+    [13202,"Closed","Warehouse Staff",45003,"Operations","SBY",5,"Internal","27/07/2026"]
+  ];
+  const sheetData = [headers, ...examples];
+  const ws = XLSX.utils.aoa_to_sheet(sheetData);
+  ws['!cols'] = [{wch:10},{wch:20},{wch:24},{wch:14},{wch:16},{wch:14},{wch:8},{wch:14},{wch:14}];
+
+  const instructions = [
+    ["ER Upload Template — Instructions"],
+    [""],
+    ["Column", "What to enter"],
+    ["ER No", "Unique requisition number, e.g. 13200. If this ER No already exists, its data will be UPDATED; if new, it will be added."],
+    ["ER Status Updated", "Status text — will be auto-mapped to Open/Waiting/Closed/Rejected (e.g. 'Approved' -> Open, 'Waiting for Approval' -> Waiting)."],
+    ["Position", "Job title being requested."],
+    ["Number Position", "Position number/code (optional)."],
+    ["Name Division", "Department/division name."],
+    ["Work Location", "Work location (e.g. HL, LL, JKT, SBY, or full location name)."],
+    ["Grade", "Position grade (optional)."],
+    ["Hiring Source", "Internal / External / etc. (optional)."],
+    ["ER Open (Date)", "Any date format, e.g. DD/MM/YYYY or YYYY-MM-DD."]
+  ];
+  const wsInfo = XLSX.utils.aoa_to_sheet(instructions);
+  wsInfo['!cols'] = [{wch:18},{wch:70}];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Requisitions");
+  XLSX.utils.book_append_sheet(wb, wsInfo, "Instructions");
+  XLSX.writeFile(wb, "er_upload_template.xlsx");
+}
+
+/* ---------------- Sync Database: Approval Queue (Super Admin) ---------------- */
+const SYNC_FIELD_LABELS = {
+  status: 'Status', position: 'Position', position_number: 'Position No.',
+  division: 'Division', work_location: 'Work Location', grade: 'Grade',
+  hiring_source: 'Hiring Source', er_open_date: 'ER Open Date',
+};
+
+let selectedSyncIds = new Set();
+
+function initSyncPage(){
+  selectedSyncIds.clear();
+  updateBulkButtons();
+  loadSyncQueue();
+}
+
+/* ---------------- ER On Process + PIC ---------------- */
+const TAHAP_LABELS = {
+  'Job Posting': ['jp_notifikasi_user','jp_konfirmasi_user','jp_membuat_job','jp_posting_job','jp_menutup_job'],
+  'Seleksi CV': ['cv_seleksi','cv_kirim_ke_user','cv_shortlist_kandidat'],
+  'Assessment': ['asm_request_form','asm_request_assessment','asm_penjadwalan_assessment','asm_info_jadwal_kandidat','asm_hasil','asm_info_user','asm_notifikasi_kandidat'],
+  'Interview': ['intv_jadwal_dari_user','intv_undangan_user','intv_undangan_kandidat','intv_proses','intv_hasil','intv_notifikasi_kandidat'],
+  'MCU': ['mcu_submit_request','mcu_persetujuan_request','mcu_dokumen_dari_kandidat','mcu_dokumen_diterima','mcu_membuat_wo','mcu_request_approval_site','mcu_persetujuan_site','mcu_request_jadwal_provider','mcu_dapat_jadwal','mcu_info_jadwal_kandidat','mcu_pelaksanaan','mcu_hasil','mcu_notifikasi_kandidat'],
+  'Offering': ['ofr_pre_offering','ofr_feedback_pre_offering','ofr_kirim_ke_kandidat','ofr_diskusi','ofr_hasil'],
+  'Accomodation Check': ['akm_info_dari_hrta','akm_konfirmasi_ke_hraccomodation','akm_konfirmasi_diterima'],
+  'Kelengkapan Dokumen': ['dok_info_hreca','dok_hreca_info_kandidat','dok_pengumpulan_verifikasi','dok_lengkap'],
+  'Pembuatan ID': ['idc_info_onoffboarding','idc_proses_pembuatan','idc_dapat_idcard'],
+  'Request Training': ['trn_info_onoffboarding','trn_request_koordinasi_mis','trn_dapat_jadwal','trn_info_ke_kandidat','trn_diskusi_selesai_mis'],
+  'Hired': ['hired_date'],
+};
+// Label ramah-baca untuk tiap kolom aktivitas (dari nama kolom teknis)
+const ACTIVITY_LABELS = {
+  jp_notifikasi_user:'Notifikasi ke User', jp_konfirmasi_user:'Konfirmasi dari User', jp_membuat_job:'Membuat Job',
+  jp_posting_job:'Posting Job', jp_menutup_job:'Menutup Job',
+  cv_seleksi:'Seleksi CV', cv_kirim_ke_user:'Mengirim ke User', cv_shortlist_kandidat:'Shortlist Kandidat',
+  asm_request_form:'Membuat Request Form', asm_request_assessment:'Request ke Assessment Center', asm_penjadwalan_assessment:'Penjadwalan dari Assessment Center',
+  asm_info_jadwal_kandidat:'Informasi Jadwal ke Kandidat', asm_hasil:'Hasil Assessment', asm_info_user:'Informasi ke User',
+  asm_notifikasi_kandidat:'Notifikasi ke Kandidat',
+  intv_jadwal_dari_user:'Jadwal dari User', intv_undangan_user:'Undangan ke User', intv_undangan_kandidat:'Undangan ke Kandidat',
+  intv_proses:'Proses Interview', intv_hasil:'Hasil Interview', intv_notifikasi_kandidat:'Notifikasi ke Kandidat',
+  mcu_submit_request:'Submit Online Request', mcu_persetujuan_request:'Persetujuan Online Request',
+  mcu_dokumen_dari_kandidat:'Dokumen dari Kandidat', mcu_dokumen_diterima:'Dokumen Diterima', mcu_membuat_wo:'Membuat WO',
+  mcu_request_approval_site:'Request Approval (Site)', mcu_persetujuan_site:'Persetujuan MCU di Site',
+  mcu_request_jadwal_provider:'Request Jadwal ke Provider Medis', mcu_dapat_jadwal:'Mendapatkan Jadwal', mcu_info_jadwal_kandidat:'Info Jadwal ke Kandidat',
+  mcu_pelaksanaan:'Pelaksanaan MCU', mcu_hasil:'Hasil MCU', mcu_notifikasi_kandidat:'Notifikasi ke Kandidat',
+  ofr_pre_offering:'Pre-Offering', ofr_feedback_pre_offering:'Feedback Pre-Offering', ofr_kirim_ke_kandidat:'Mengirim Offering',
+  ofr_diskusi:'Diskusi Offering', ofr_hasil:'Hasil Offering',
+  akm_info_dari_hrta:'Informasi dari HR-TA', akm_konfirmasi_ke_hraccomodation:'Konfirmasi ke HR-Accomodation',
+  akm_konfirmasi_diterima:'Konfirmasi Diterima',
+  dok_info_hreca:'Informasi ke HR-ECA', dok_hreca_info_kandidat:'HR-ECA Info ke Kandidat',
+  dok_pengumpulan_verifikasi:'Pengumpulan & Verifikasi Dokumen', dok_lengkap:'Dokumen Lengkap',
+  idc_info_onoffboarding:'Info ke HR On/Off Boarding', idc_proses_pembuatan:'Proses Pembuatan ID', idc_dapat_idcard:'ID Card Selesai',
+  trn_info_onoffboarding:'Info ke HR On/Off Boarding', trn_request_koordinasi_mis:'Koordinasi dengan MIS',
+  trn_dapat_jadwal:'Mendapatkan Jadwal Training', trn_info_ke_kandidat:'Informasikan ke Kandidat', trn_diskusi_selesai_mis:'Diskusi Selesai',
+  hired_date:'Hired',
+};
+
+let picAccountsCache = [];
+let currentOnProcessErNo = null;
+
+let onProcessRows = [];
+let onProcessPageNum = 1;
+
+async function loadOnProcessList(){
+  const body = document.getElementById('onprocessTableBody');
+  const noRes = document.getElementById('onprocessNoResults');
+  body.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);">Loading…</td></tr>';
+  let json;
+  try{
+    json = await apiFetch('pic.php?mode=list', { method:'GET' });
+  }catch(err){
+    showToast('🚫 ' + err.message);
+    body.innerHTML = '';
+    return;
+  }
+  onProcessRows = json.data || [];
+  document.getElementById('onprocessCount').textContent = `${onProcessRows.length} ER aktif`;
+  onProcessPageNum = 1;
+  renderOnProcessTablePage();
+}
+
+function goToOnProcessPage(n){
+  onProcessPageNum = n;
+  renderOnProcessTablePage();
+}
+
+function renderOnProcessTablePage(){
+  const body = document.getElementById('onprocessTableBody');
+  const noRes = document.getElementById('onprocessNoResults');
+  body.innerHTML = '';
+  if(!onProcessRows.length){
+    noRes.style.display = 'block';
+    renderPaginationControls('onprocessPagination', 0, 1, 'goToOnProcessPage');
+    return;
+  }
+  noRes.style.display = 'none';
+  const totalPages = Math.max(1, Math.ceil(onProcessRows.length / PAGE_SIZE));
+  if(onProcessPageNum > totalPages) onProcessPageNum = totalPages;
+  const start = (onProcessPageNum - 1) * PAGE_SIZE;
+  onProcessRows.slice(start, start + PAGE_SIZE).forEach(r=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${r.er_no}</td><td>${r.position}</td><td>${r.division}</td><td>${r.er_open_date || '—'}</td>
+      <td><span class="op-stage-badge">${r.current_stage}</span></td>
+      <td>${r.pic_name || '<span style="color:var(--muted);">Belum ditunjuk</span>'}</td>
+      <td><button class="btn btn-outline" style="padding:6px 10px;font-size:12px;" onclick="openOnProcessDetail(${r.er_no})">📋 Detail</button></td>`;
+    body.appendChild(tr);
+  });
+  renderPaginationControls('onprocessPagination', onProcessRows.length, onProcessPageNum, 'goToOnProcessPage');
+}
+
+async function loadPicPerformance(){
+  const body = document.getElementById('picPerformanceBody');
+  const noRes = document.getElementById('picPerformanceNoResults');
+  body.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);">Loading…</td></tr>';
+  let json;
+  try{
+    json = await apiFetch('pic.php', { method:'POST', body: JSON.stringify({ action:'pic_performance' }) });
+  }catch(err){
+    showToast('🚫 ' + err.message);
+    body.innerHTML = '';
+    return;
+  }
+  const rows = json.data || [];
+  body.innerHTML = '';
+  if(!rows.length){
+    noRes.style.display = 'block';
+    return;
+  }
+  noRes.style.display = 'none';
+  rows.forEach(r=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><b>${r.name}</b></td><td>${r.role}</td>
+      <td><b>${r.total_assignments}</b></td>
+      <td>${r.tahap_assignments}</td>
+      <td>${r.activity_assignments}</td>`;
+    body.appendChild(tr);
+  });
+}
+
+async function ensurePicAccountsLoaded(){
+  if(picAccountsCache.length) return;
+  try{
+    const json = await apiFetch('pic.php?mode=accounts', { method:'GET' });
+    picAccountsCache = json.data || [];
+  }catch(err){ picAccountsCache = []; }
+}
+
+function picOptionsHtml(selectedId){
+  let html = '<option value="">— Belum ditunjuk —</option>';
+  picAccountsCache.forEach(a=>{
+    html += `<option value="${a.id}" ${Number(selectedId)===a.id ? 'selected' : ''}>${a.name} (${a.role})</option>`;
+  });
+  return html;
+}
+
+async function openOnProcessDetail(erNo){
+  currentOnProcessErNo = erNo;
+  document.getElementById('opdErNo').textContent = erNo;
+  document.getElementById('opdStagesWrap').innerHTML = '<div style="text-align:center;color:var(--muted);padding:20px;">Loading…</div>';
+  document.getElementById('onprocessDetailOverlay').classList.add('show');
+
+  await ensurePicAccountsLoaded();
+  let json;
+  try{
+    json = await apiFetch(`pic.php?mode=detail&er_no=${erNo}`, { method:'GET' });
+  }catch(err){
+    showToast('🚫 ' + err.message);
+    closeOnProcessDetail();
+    return;
+  }
+  renderOnProcessDetail(json);
+}
+
+function closeOnProcessDetail(){
+  document.getElementById('onprocessDetailOverlay').classList.remove('show');
+  currentOnProcessErNo = null;
+}
+
+function renderOnProcessDetail(data){
+  document.getElementById('opdCurrentStage').textContent = data.current_stage;
+  const perms = ROLE_PERMISSIONS[currentUser.role] || {};
+  const canEditDates = !!perms.editProcessDates;
+  const canAssignPic = !!perms.assignPic;
+
+  document.getElementById('opdSaveBtn').style.display = canEditDates ? '' : 'none';
+
+  const wrap = document.getElementById('opdStagesWrap');
+  wrap.innerHTML = data.stages.map(s=>{
+    const isCurrent = s.tahap === data.current_stage;
+    const tahapPicSelect = canAssignPic
+      ? `<select onchange="assignTahapPic('${s.tahap}', this.value)">${picOptionsHtml(s.pic ? s.pic.account_id : null)}</select>
+         ${s.pic ? `<button class="op-remove-pic-btn" title="Hapus PIC tahap ini" onclick="removePic(${s.pic.id})">🗑</button>` : ''}`
+      : `<span>${s.pic ? s.pic.pic_name : '<span style="color:var(--muted);">Belum ditunjuk</span>'}</span>`;
+
+    const activityRows = s.activities.map(act=>{
+      const label = ACTIVITY_LABELS[act.key] || act.key;
+      const actPic = s.activity_pics[act.key];
+      const dateInput = canEditDates
+        ? `<input type="date" data-key="${act.key}" value="${act.date || ''}">
+           ${act.date ? `<button class="op-remove-date-btn" title="Hapus tanggal ini" onclick="clearOneActivityDate('${act.key}')">🗑</button>` : ''}`
+        : `<span style="font-size:12.5px;color:#374151;">${act.date || '—'}</span>`;
+      const statusBadge = actPic ? `<span class="op-mini-status op-mini-${(actPic.status||'Assigned').toLowerCase().replace(' ','-')}">${actPic.status||'Assigned'}</span>` : '';
+      const picBtn = canAssignPic
+        ? `<button class="op-activity-pic-btn" onclick="promptActivityPic('${s.tahap}','${act.key}','${(actPic?actPic.account_id:'')}')">${actPic ? '👤 ' + actPic.pic_name : '+ PIC khusus'}</button>
+           ${actPic ? `<button class="op-remove-pic-btn" title="Hapus PIC aktivitas ini" onclick="removePic(${actPic.id})">🗑</button>` : ''}`
+        : (actPic ? `<span style="font-size:11px;color:var(--muted);">👤 ${actPic.pic_name}</span>` : '');
+      return `<div class="op-activity-row">
+        <span class="op-activity-name">${label}</span>
+        ${dateInput}
+        ${statusBadge}
+        ${picBtn}
+      </div>`;
+    }).join('');
+
+    return `<div class="op-stage">
+      <div class="op-stage-head ${isCurrent ? 'op-current' : ''}">
+        <span class="op-stage-title">${isCurrent ? '▶ ' : ''}${s.tahap}</span>
+        <span class="op-stage-pic">PIC Tahap: ${tahapPicSelect}</span>
+      </div>
+      ${activityRows}
+    </div>`;
+  }).join('');
+}
+
+async function assignTahapPic(tahap, accountId){
+  if(!accountId){ return; }
+  try{
+    await apiFetch('pic.php', { method:'POST', body: JSON.stringify({ action:'assign_pic', er_no: currentOnProcessErNo, tahap, account_id: Number(accountId) }) });
+  }catch(err){
+    showToast('🚫 ' + err.message);
+    return;
+  }
+  showToast('✅ PIC tahap berhasil ditunjuk.');
+  openOnProcessDetail(currentOnProcessErNo);
+  loadOnProcessList();
+}
+
+function promptActivityPic(tahap, activityKey, currentAccountId){
+  const options = picAccountsCache.map(a=>`${a.id} = ${a.name} (${a.role})`).join('\n');
+  const input = prompt(`Masukkan ID akun PIC untuk aktivitas ini (kosongkan untuk batal penugasan):\n\n${options}`, currentAccountId || '');
+  if(input === null) return; // dibatalkan
+  const accountId = input.trim() ? Number(input.trim()) : null;
+  assignActivityPic(tahap, activityKey, accountId);
+}
+
+async function assignActivityPic(tahap, activityKey, accountId){
+  try{
+    if(accountId){
+      await apiFetch('pic.php', { method:'POST', body: JSON.stringify({ action:'assign_pic', er_no: currentOnProcessErNo, tahap, activity_key: activityKey, account_id: accountId }) });
+      showToast('✅ PIC aktivitas berhasil ditunjuk.');
+    }
+  }catch(err){
+    showToast('🚫 ' + err.message);
+    return;
+  }
+  openOnProcessDetail(currentOnProcessErNo);
+}
+
+async function saveOnProcessDates(){
+  const inputs = document.querySelectorAll('#opdStagesWrap input[type=date]');
+  const dates = {};
+  inputs.forEach(inp=>{ dates[inp.dataset.key] = inp.value; }); // kirim SEMUA (termasuk kosong, untuk hapus)
+  if(!Object.keys(dates).length){ showToast('Tidak ada aktivitas untuk disimpan.'); return; }
+
+  try{
+    await apiFetch('pic.php', { method:'POST', body: JSON.stringify({ action:'update_dates', er_no: currentOnProcessErNo, dates }) });
+  }catch(err){
+    showToast('🚫 ' + err.message);
+    return;
+  }
+  showToast('✅ Tanggal aktivitas berhasil disimpan.');
+  openOnProcessDetail(currentOnProcessErNo);
+  loadOnProcessList();
+}
+
+async function clearOneActivityDate(activityKey){
+  if(!confirm('Hapus tanggal aktivitas ini?')) return;
+  try{
+    await apiFetch('pic.php', { method:'POST', body: JSON.stringify({ action:'update_dates', er_no: currentOnProcessErNo, dates: {[activityKey]: ''} }) });
+  }catch(err){
+    showToast('🚫 ' + err.message);
+    return;
+  }
+  showToast('✅ Tanggal dihapus.');
+  openOnProcessDetail(currentOnProcessErNo);
+  loadOnProcessList();
+}
+
+async function removePic(assignmentId){
+  if(!assignmentId) return;
+  if(!confirm('Hapus penugasan PIC ini?')) return;
+  try{
+    await apiFetch('pic.php', { method:'POST', body: JSON.stringify({ action:'unassign_pic', id: assignmentId }) });
+  }catch(err){
+    showToast('🚫 ' + err.message);
+    return;
+  }
+  showToast('✅ PIC dihapus.');
+  openOnProcessDetail(currentOnProcessErNo);
+  loadOnProcessList();
+}
+
+/* ---------------- To Do List ---------------- */
+let todoCache = [];
+
+async function loadTodoList(){
+  const wrap = document.getElementById('todoListWrap');
+  wrap.innerHTML = '<div style="text-align:center;color:var(--muted);padding:20px;">Loading…</div>';
+  try{
+    const json = await apiFetch('pic.php?mode=todo', { method:'GET' });
+    todoCache = json.data || [];
+  }catch(err){
+    showToast('🚫 ' + err.message);
+    todoCache = [];
+  }
+  renderTodoList();
+  updateTodoBadge(); // membuka halaman ini otomatis menandai tugas sudah dilihat -> badge hilang
+}
+
+function renderTodoList(){
+  const filter = document.getElementById('todoFilter').value;
+  const wrap = document.getElementById('todoListWrap');
+  const noRes = document.getElementById('todoNoResults');
+
+  const rows = todoCache.filter(t=>{
+    if(filter === 'open') return t.status !== 'Done';
+    if(filter === 'done') return t.status === 'Done';
+    return true;
+  });
+
+  if(!rows.length){
+    wrap.innerHTML = '';
+    noRes.style.display = 'block';
+    return;
+  }
+  noRes.style.display = 'none';
+
+  wrap.innerHTML = rows.map(t=>{
+    const label = t.activity_key ? (ACTIVITY_LABELS[t.activity_key] || t.activity_key) : `Seluruh Tahap ${t.tahap}`;
+    const isDone = t.status === 'Done';
+    const checkBtn = isDone ? `<button class="todo-checked" disabled>✔</button>` : `<button title="Buka detail" onclick="event.stopPropagation();openTodoDetail(${t.id})">　</button>`;
+    return `
+    <div class="todo-item ${isDone ? 'todo-done' : ''}" onclick="openTodoDetail(${t.id})" style="cursor:pointer;">
+      <div class="todo-check">${checkBtn}</div>
+      <div class="todo-body">
+        <div class="todo-title">ER #${t.er_no} — ${t.position || '—'} <span style="color:var(--muted);font-weight:600;">(${t.division || '—'})</span></div>
+        <div class="todo-sub">${t.tahap} · ${label}${t.activity_date ? ` · Tanggal: ${t.activity_date}` : ''}</div>
+      </div>
+      <div class="todo-meta">
+        <span class="op-mini-status op-mini-${(t.status||'Assigned').toLowerCase().replace(' ','-')}">${t.status}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ---------------- Modal detail tugas (dibuka dari To Do List) ---------------- */
+let currentTodoOpenId = null;
+
+async function openTodoDetail(assignmentId){
+  const t = todoCache.find(x => x.id === assignmentId);
+  if(!t) return;
+  currentTodoOpenId = assignmentId;
+
+  document.getElementById('todoModalTitle').textContent = `ER #${t.er_no} — ${t.position || '—'}`;
+  document.getElementById('todoModalSub').textContent = `${t.division || '—'} · Tahap: ${t.tahap}`;
+  document.getElementById('todoModalBody').innerHTML = '<div style="text-align:center;color:var(--muted);padding:20px;">Loading…</div>';
+  document.getElementById('todoDetailOverlay').classList.add('show');
+
+  let json;
+  try{
+    json = await apiFetch(`pic.php?mode=detail&er_no=${t.er_no}`, { method:'GET' });
+  }catch(err){
+    showToast('🚫 ' + err.message);
+    closeTodoDetail();
+    return;
+  }
+
+  const stage = (json.stages || []).find(s => s.tahap === t.tahap);
+  const activities = stage
+    ? (t.activity_key ? stage.activities.filter(a => a.key === t.activity_key) : stage.activities)
+    : [];
+
+  renderTodoDetailBody(t, activities);
+}
+
+function renderTodoDetailBody(t, activities){
+  const body = document.getElementById('todoModalBody');
+  if(!activities.length){
+    body.innerHTML = '<div style="text-align:center;color:var(--muted);padding:20px;">Tidak ada aktivitas untuk ditampilkan.</div>';
+    return;
+  }
+  body.innerHTML = activities.map(act=>{
+    const label = ACTIVITY_LABELS[act.key] || act.key;
+    const isFilled = !!act.date;
+    return `
+    <div class="op-activity-row">
+      <span class="op-activity-name">${label}</span>
+      <span style="font-size:12.5px;color:#374151;flex:1;">${act.date || '<span style="color:var(--muted);">Belum dikerjakan</span>'}</span>
+      ${isFilled
+        ? `<button class="todo-checked" disabled>✔ Done</button>`
+        : `<button class="btn btn-primary" style="padding:6px 12px;font-size:12px;" onclick="markTodoDoneInModal('${act.key}')">✔ Tandai Done</button>`}
+    </div>`;
+  }).join('');
+}
+
+async function markTodoDoneInModal(activityKey){
+  const t = todoCache.find(x => x.id === currentTodoOpenId);
+  if(!t) return;
+  if(!confirm('Tandai aktivitas ini selesai? Tanggal hari ini akan otomatis dicatat.')) return;
+  try{
+    await apiFetch('pic.php', { method:'POST', body: JSON.stringify({ action:'mark_done', assignment_id: t.id, activity_key: activityKey }) });
+  }catch(err){
+    showToast('🚫 ' + err.message);
+    return;
+  }
+  showToast('✅ Aktivitas ditandai selesai.');
+  await loadTodoList();
+  openTodoDetail(currentTodoOpenId);
+}
+
+function closeTodoDetail(){
+  document.getElementById('todoDetailOverlay').classList.remove('show');
+  currentTodoOpenId = null;
+}
+document.getElementById('todoDetailOverlay').addEventListener('click', e=>{
+  if(e.target.id === 'todoDetailOverlay') closeTodoDetail();
+});
+
+
+async function markTodoDone(assignmentId){
+  if(!confirm('Tandai tugas ini selesai? Tanggal hari ini akan otomatis dicatat.')) return;
+  try{
+    await apiFetch('pic.php', { method:'POST', body: JSON.stringify({ action:'mark_done', assignment_id: assignmentId }) });
+  }catch(err){
+    showToast('🚫 ' + err.message);
+    return;
+  }
+  showToast('✅ Tugas ditandai selesai.');
+  loadTodoList();
+}
+
+async function updateTodoBadge(){
+  if(!currentUser) return;
+  try{
+    const json = await apiFetch('pic.php?mode=notification_count', { method:'GET' });
+    const badge = document.getElementById('todoBadge');
+    if(json.count > 0){ badge.style.display = 'inline-block'; badge.textContent = json.count; }
+    else { badge.style.display = 'none'; }
+  }catch(err){ /* diamkan kalau gagal, tidak kritikal */ }
+}
+
+document.getElementById('onprocessDetailOverlay').addEventListener('click', e=>{
+  if(e.target.id === 'onprocessDetailOverlay') closeOnProcessDetail();
+});
+
+async function updateSyncPendingBadge(){
+  if(!currentUser || currentUser.role !== 'Super Admin') return;
+  try{
+    const json = await apiFetch('sync.php', { method:'POST', body: JSON.stringify({ action:'list', status:'Pending' }) });
+    const count = (json.data || []).length;
+    const badge = document.getElementById('syncPendingBadge');
+    if(count > 0){ badge.style.display = 'inline-block'; badge.textContent = count; }
+    else { badge.style.display = 'none'; }
+  }catch(err){ /* diamkan kalau gagal, tidak kritikal */ }
+}
+
+async function loadSyncQueue(){
+  const status = document.getElementById('syncQueueStatus').value;
+  selectedSyncIds.clear();
+  updateBulkButtons();
+  let json;
+  try{
+    json = await apiFetch('sync.php', { method:'POST', body: JSON.stringify({ action:'list', status }) });
+  }catch(err){
+    showToast('🚫 ' + err.message);
+    return;
+  }
+  renderSyncQueue(json.data || []);
+  updateSyncPendingBadge();
+}
+
+function toggleSelectAllSync(checked){
+  document.querySelectorAll('.sync-row-checkbox').forEach(cb=>{
+    cb.checked = checked;
+    if(checked) selectedSyncIds.add(Number(cb.dataset.id));
+    else selectedSyncIds.delete(Number(cb.dataset.id));
+  });
+  updateBulkButtons();
+}
+
+function toggleSyncRow(id, checked){
+  if(checked) selectedSyncIds.add(id);
+  else selectedSyncIds.delete(id);
+  document.getElementById('syncSelectAll').checked =
+    document.querySelectorAll('.sync-row-checkbox').length > 0 &&
+    document.querySelectorAll('.sync-row-checkbox:checked').length === document.querySelectorAll('.sync-row-checkbox').length;
+  updateBulkButtons();
+}
+
+function updateBulkButtons(){
+  const has = selectedSyncIds.size > 0;
+  document.getElementById('bulkApproveBtn').disabled = !has;
+  document.getElementById('bulkRejectBtn').disabled = !has;
+}
+
+function renderSyncQueue(rows){
+  const body = document.getElementById('syncQueueBody');
+  const noRes = document.getElementById('syncQueueNoResults');
+  const countTag = document.getElementById('syncQueueCount');
+  body.innerHTML = '';
+  countTag.textContent = `${rows.length} request(s)`;
+  document.getElementById('syncSelectAll').checked = false;
+  if(!rows.length){ noRes.style.display = 'block'; return; }
+  noRes.style.display = 'none';
+
+  rows.forEach(r=>{
+    const tr = document.createElement('tr');
+    const actionBadge = r.action_type === 'INSERT'
+      ? `<span class="badge Open">New ER</span>`
+      : `<span class="badge Waiting">Update</span>`;
+
+    const changedFields = (r.changed_fields || '').split(',').filter(Boolean);
+    const fieldMapNew = {status:'new_status', position:'new_position_name', position_number:'new_position_number',
+      division:'new_division', work_location:'new_work_location', grade:'new_grade',
+      hiring_source:'new_hiring_source', er_open_date:'new_er_open_date'};
+    const fieldMapOld = {status:'old_status', position:'old_position_name', position_number:'old_position_number',
+      division:'old_division', work_location:'old_work_location', grade:'old_grade',
+      hiring_source:'old_hiring_source', er_open_date:'old_er_open_date'};
+
+    let changesHtml;
+    if(r.action_type === 'INSERT'){
+      changesHtml = `<span style="color:var(--muted);">Data ER baru lengkap</span>`;
+    } else {
+      changesHtml = changedFields.map(f=>{
+        const oldVal = r[fieldMapOld[f]] ?? '—';
+        const newVal = r[fieldMapNew[f]] ?? '—';
+        return `<div style="margin-bottom:3px;"><b>${SYNC_FIELD_LABELS[f] || f}:</b> <span style="color:#b91c1c;text-decoration:line-through;">${oldVal}</span> → <span style="color:#15803d;font-weight:600;">${newVal}</span></div>`;
+      }).join('');
+    }
+
+    let decisionHtml, checkboxHtml;
+    if(r.status === 'Pending'){
+      decisionHtml = `<button class="btn btn-green" style="padding:6px 10px;font-size:12px;" onclick="approveSyncRequest(${r.id})">✔ Approve</button>
+        <button class="btn btn-outline" style="padding:6px 10px;font-size:12px;" onclick="rejectSyncRequest(${r.id})">✕ Reject</button>`;
+      checkboxHtml = `<input type="checkbox" class="sync-row-checkbox" data-id="${r.id}" onchange="toggleSyncRow(${r.id}, this.checked)">`;
+    } else {
+      const badgeClass = r.status === 'Approved' ? 'Open' : 'Rejected';
+      decisionHtml = `<span class="badge ${badgeClass}">${r.status}</span><br><span style="font-size:11px;color:var(--muted);">by ${r.reviewed_by || '—'}</span>`;
+      checkboxHtml = '';
+    }
+
+    tr.innerHTML = `<td>${checkboxHtml}</td><td>ER-${r.er_no}</td><td>${actionBadge}</td><td style="font-size:12px;">${changesHtml}</td>
+      <td>${r.submitted_by}<br><span style="font-size:11px;color:var(--muted);">${r.submitted_role || ''}</span></td>
+      <td style="white-space:nowrap;font-size:12px;">${fmtTime(r.created_at)}</td>
+      <td style="white-space:nowrap;">${decisionHtml}</td>`;
+    body.appendChild(tr);
+  });
+}
+
+async function approveSyncRequest(id){
+  if(!confirm('Approve this change? It will be applied to the database immediately.')) return;
+  try{
+    await apiFetch('sync.php', { method:'POST', body: JSON.stringify({ action:'approve', id }) });
+  }catch(err){ showToast('🚫 ' + err.message); return; }
+  showToast('✅ Approved and applied to the database.');
+  loadSyncQueue();
+  await loadRequisitionsFromServer(); // Dashboard ikut ter-update
+}
+
+async function rejectSyncRequest(id){
+  if(!confirm('Reject this change? It will NOT be saved to the database.')) return;
+  try{
+    await apiFetch('sync.php', { method:'POST', body: JSON.stringify({ action:'reject', id }) });
+  }catch(err){ showToast('🚫 ' + err.message); return; }
+  showToast('Rejected. No changes were made to the database.');
+  loadSyncQueue();
+}
+
+async function bulkDecideSyncRequests(decision){
+  const ids = Array.from(selectedSyncIds);
+  if(!ids.length) return;
+  const verb = decision === 'approve' ? 'Approve' : 'Reject';
+  const warn = decision === 'approve' ? 'akan langsung diterapkan ke database' : 'TIDAK akan disimpan ke database';
+  if(!confirm(`${verb} ${ids.length} baris terpilih? Perubahan ${warn}.`)) return;
+
+  let json;
+  try{
+    json = await apiFetch('sync.php', { method:'POST', body: JSON.stringify({ action: decision, ids }) });
+  }catch(err){
+    showToast('🚫 ' + err.message);
+    return;
+  }
+  const processed = decision === 'approve' ? json.approved : json.rejected;
+  showToast(`✅ ${processed} baris berhasil di-${decision === 'approve' ? 'approve' : 'reject'}${json.failed ? `, ${json.failed} gagal (sudah direview sebelumnya)` : ''}.`);
+  loadSyncQueue();
+  if(decision === 'approve') await loadRequisitionsFromServer();
+}
+
+document.getElementById('syncQueueStatus').addEventListener('change', loadSyncQueue);
+
+function showToast(msg){
+  let toast = document.getElementById('toastMsg');
+  if(!toast){
+    toast = document.createElement('div');
+    toast.id = 'toastMsg';
+    toast.style.cssText = "position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:12px 20px;border-radius:10px;font-size:13.5px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:200;transition:opacity .3s;";
+    document.body.appendChild(toast);
+  }
+  toast.textContent = msg;
+  toast.style.opacity = "1";
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(()=>{ toast.style.opacity = "0"; }, 3200);
+}
+
+/* ---------------- Page navigation ---------------- */
+function showPage(page){
+  const perms = currentUser ? (ROLE_PERMISSIONS[currentUser.role] || ROLE_PERMISSIONS['HR Staff']) : {};
+  const permKey = page === 'audit' ? 'auditLog' : page === 'upload' ? 'uploadData' : page === 'sync' ? 'syncDatabase' : page === 'onprocess' ? 'onProcess' : page === 'todo' ? 'todoList' : page;
+  if(currentUser && page !== 'dashboard' && !perms[permKey]){
+    page = perms.dashboard ? 'dashboard' : 'reports';
+  }
+  document.getElementById('dashboardPage').style.display = page === 'dashboard' ? '' : 'none';
+  document.getElementById('reportsPage').style.display = page === 'reports' ? '' : 'none';
+  document.getElementById('auditPage').style.display = page === 'audit' ? '' : 'none';
+  document.getElementById('approvalsPage').style.display = page === 'approvals' ? '' : 'none';
+  document.getElementById('syncPage').style.display = page === 'sync' ? '' : 'none';
+  document.getElementById('onprocessPage').style.display = page === 'onprocess' ? '' : 'none';
+  document.getElementById('todoPage').style.display = page === 'todo' ? '' : 'none';
+  document.getElementById('navDashboard').classList.toggle('active', page === 'dashboard');
+  document.getElementById('navReports').classList.toggle('active', page === 'reports');
+  document.getElementById('navAudit').classList.toggle('active', page === 'audit');
+  document.getElementById('navApprovals').classList.toggle('active', page === 'approvals');
+  document.getElementById('navSync').classList.toggle('active', page === 'sync');
+  document.getElementById('navOnProcess').classList.toggle('active', page === 'onprocess');
+  document.getElementById('navTodo').classList.toggle('active', page === 'todo');
+  if(page === 'reports') generateReport();
+  if(page === 'audit') applyAuditFilters();
+  if(page === 'approvals') renderApprovals();
+  if(page === 'sync') initSyncPage();
+  if(page === 'onprocess'){ loadOnProcessList(); loadPicPerformance(); }
+  if(page === 'todo') loadTodoList();
+  window.scrollTo({top:0, behavior:'instant'});
+}
+
+/* ---------------- Reports feature ---------------- */
+let reportChart = null;
+let currentReportRows = [];
+
+function parseDMY(str){
+  if(!str) return null;
+  const s = String(str).trim();
+
+  // Format ISO dari MySQL: YYYY-MM-DD (opsional dengan waktu)
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(iso){
+    const dt = new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+    return isNaN(dt.getTime()) ? null : dt;
+  }
+
+  // Format upload: DD/MM/YYYY
+  const parts = s.split(/[\/\-]/);
+  if(parts.length !== 3) return null;
+  let [d,m,y] = parts.map(p=>parseInt(p,10));
+  if(y < 100) y += 2000;
+  if(!d || !m || !y) return null;
+  const dt = new Date(y, m-1, d);
+  return isNaN(dt.getTime()) ? null : dt;
+}
+
+function generateReport(){
+  const div = document.getElementById('rDivision').value;
+  const status = document.getElementById('rStatus').value;
+  const fromVal = document.getElementById('rDateFrom').value;
+  const toVal = document.getElementById('rDateTo').value;
+  const from = fromVal ? new Date(fromVal) : null;
+  const to = toVal ? new Date(toVal) : null;
+  if(to) to.setHours(23,59,59,999);
+
+  const rows = data.filter(r=>{
+    if(div && r.div !== div) return false;
+    if(status && r.status !== status) return false;
+    if(from || to){
+      const d = parseDMY(r.date);
+      if(!d) return false;
+      if(from && d < from) return false;
+      if(to && d > to) return false;
+    }
+    return true;
+  });
+  currentReportRows = rows;
+
+  const counts = {Open:0, Waiting:0, Closed:0, Rejected:0};
+  const divisions = {};
+  rows.forEach(r=>{
+    counts[r.status] = (counts[r.status]||0) + 1;
+    if(!divisions[r.div]) divisions[r.div] = {Open:0, Waiting:0, Closed:0, Rejected:0};
+    divisions[r.div][r.status] = (divisions[r.div][r.status]||0) + 1;
+  });
+
+  document.getElementById('repTotal').textContent = rows.length;
+  document.getElementById('repOpen').textContent = counts.Open;
+  document.getElementById('repWaiting').textContent = counts.Waiting;
+  document.getElementById('repClosed').textContent = counts.Closed;
+  document.getElementById('repRejected').textContent = counts.Rejected;
+
+  const rangeTag = document.getElementById('repRange');
+  const rangeBits = [];
+  if(div) rangeBits.push(div);
+  if(status) rangeBits.push(status);
+  if(fromVal || toVal) rangeBits.push(`${fromVal||'…'} → ${toVal||'…'}`);
+  rangeTag.textContent = rangeBits.length ? rangeBits.join(' · ') : 'All requisitions';
+
+  const divLabels = Object.keys(divisions);
+  const chartData = {
+    labels: divLabels,
+    datasets: [
+      {label:'Open', data:divLabels.map(d=>divisions[d].Open), backgroundColor:'#3b6fd8', borderRadius:5},
+      {label:'Waiting', data:divLabels.map(d=>divisions[d].Waiting), backgroundColor:'#f5a623', borderRadius:5},
+      {label:'Closed', data:divLabels.map(d=>divisions[d].Closed), backgroundColor:'#22a35e', borderRadius:5},
+      {label:'Rejected', data:divLabels.map(d=>divisions[d].Rejected), backgroundColor:'#e5484d', borderRadius:5}
+    ]
+  };
+  if(reportChart){
+    reportChart.data = chartData;
+    reportChart.update();
+  } else {
+    reportChart = new Chart(document.getElementById('reportChart'), {
+      type:'bar',
+      data: chartData,
+      options:{
+        responsive:true,
+        plugins:{ legend:{ position:'bottom', labels:{ boxWidth:10, font:{size:11} } } },
+        scales:{ y:{ beginAtZero:true, grid:{ color:'#f0f1f5' } }, x:{ grid:{ display:false } } }
+      }
+    });
+  }
+
+  reportPageNum = 1;
+  renderReportTablePage();
+}
+
+let reportPageNum = 1;
+
+function goToReportPage(n){
+  reportPageNum = n;
+  renderReportTablePage();
+}
+
+function renderReportTablePage(){
+  const body = document.getElementById('reportTableBody');
+  const noRes = document.getElementById('reportNoResults');
+  const rows = currentReportRows || [];
+  body.innerHTML = "";
+  if(rows.length === 0){
+    noRes.style.display = "block";
+    renderPaginationControls('reportPagination', 0, 1, 'goToReportPage');
+    return;
+  }
+  noRes.style.display = "none";
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  if(reportPageNum > totalPages) reportPageNum = totalPages;
+  const start = (reportPageNum - 1) * PAGE_SIZE;
+  rows.slice(start, start + PAGE_SIZE).forEach(r=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${r.er}</td><td>${r.pos}</td><td>${r.div}</td>
+      <td><span class="badge ${statusClass[r.status]}">${statusLabel[r.status]}</span></td>
+      <td>${r.loc}</td><td>${r.date}</td>`;
+    body.appendChild(tr);
+  });
+  renderPaginationControls('reportPagination', rows.length, reportPageNum, 'goToReportPage');
+}
+
+function generateReportManual(){
+  generateReport();
+  logAudit('Report', `Generated report: ${document.getElementById('repRange').textContent} — ${currentReportRows.length} result(s)`);
+}
+
+function resetReport(){
+  document.getElementById('rDivision').value = "";
+  document.getElementById('rStatus').value = "";
+  document.getElementById('rDateFrom').value = "";
+  document.getElementById('rDateTo').value = "";
+  generateReport();
+}
+
+function exportReportCSV(){
+  if(!currentReportRows.length){ showToast('No data to export for this report.'); return; }
+  const header = ["ER No","Position","Division","Status","Location","Date"];
+  const rows = currentReportRows.map(r=>[r.er,r.pos,r.div,statusLabel[r.status],r.loc,r.date]);
+  const csv = [header, ...rows].map(row=>row.join(",")).join("\n");
+  const blob = new Blob([csv], {type:"text/csv"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = "er_report.csv"; a.click();
+  URL.revokeObjectURL(url);
+  logAudit('Export', `Exported report (${currentReportRows.length} rows, ${document.getElementById('repRange').textContent}) to CSV`);
+}
+
+function exportReportExcel(){
+  if(!currentReportRows.length){ showToast('No data to export for this report.'); return; }
+  const header = ["ER No","Position","Division","Status","Location","Date"];
+  const rows = currentReportRows.map(r=>[r.er,r.pos,r.div,statusLabel[r.status],r.loc,r.date]);
+
+  const summary = [
+    ["ER System — Requisition Report"],
+    ["Generated on", new Date().toLocaleString()],
+    ["Filter", document.getElementById('repRange').textContent],
+    [""],
+    ["Total", currentReportRows.length],
+    ["Open", document.getElementById('repOpen').textContent],
+    ["Waiting", document.getElementById('repWaiting').textContent],
+    ["Closed", document.getElementById('repClosed').textContent],
+    ["Rejected", document.getElementById('repRejected').textContent]
+  ];
+
+  const wsSummary = XLSX.utils.aoa_to_sheet(summary);
+  wsSummary['!cols'] = [{wch:16},{wch:40}];
+  const wsDetail = XLSX.utils.aoa_to_sheet([header, ...rows]);
+  wsDetail['!cols'] = [{wch:10},{wch:24},{wch:14},{wch:14},{wch:14},{wch:12}];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, wsSummary, "Summary");
+  XLSX.utils.book_append_sheet(wb, wsDetail, "Detail");
+  XLSX.writeFile(wb, "er_report.xlsx");
+  logAudit('Export', `Exported report (${currentReportRows.length} rows, ${document.getElementById('repRange').textContent}) to Excel`);
+}
+
+function printReport(){
+  if(!currentReportRows.length){ showToast('No data to print for this report.'); return; }
+  window.print();
+  logAudit('Export', `Printed / saved report as PDF (${currentReportRows.length} rows, ${document.getElementById('repRange').textContent})`);
+}
+
+function downloadDashboardPDF(){
+  showPage('dashboard');
+  setTimeout(()=>{
+    window.print();
+    logAudit('Export', `Printed / saved the full Employee Requisition List (${data.length} rows) as PDF`);
+  }, 50);
+}
+
+/* ---------------- Audit Log feature ---------------- */
+let filteredAuditLog = [];
+
+function logAudit(action, details){
+  // Fire-and-forget: catat aksi client-side (filter/export/print/dll) ke server.
+  // Aksi yang sudah dicatat otomatis oleh endpoint lain (login, upload, approve, dst.)
+  // TIDAK dipanggil lewat sini lagi, supaya tidak dobel.
+  if(!currentUser) return;
+  apiFetch('audit_log.php', { method:'POST', body: JSON.stringify({ action, details }) })
+    .then(()=>{ if(document.getElementById('auditPage').style.display !== 'none') applyAuditFilters(); })
+    .catch(()=>{ /* jangan ganggu UX kalau logging gagal */ });
+}
+
+function fmtTime(str){
+  const d = new Date(String(str).replace(' ', 'T'));
+  if(isNaN(d.getTime())) return str;
+  return d.toLocaleString(undefined, {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'});
+}
+
+async function applyAuditFilters(){
+  const search = document.getElementById('aSearch').value;
+  const action = document.getElementById('aAction').value;
+  const dateFrom = document.getElementById('aDateFrom').value;
+  const dateTo = document.getElementById('aDateTo').value;
+
+  const params = {};
+  if(search) params.search = search;
+  if(action) params.action = action;
+  if(dateFrom) params.date_from = dateFrom;
+  if(dateTo) params.date_to = dateTo;
+
+  try{
+    const qs = new URLSearchParams(params).toString();
+    const json = await apiFetch(`audit_log.php${qs ? '?' + qs : ''}`, { method:'GET' });
+    filteredAuditLog = json.data || [];
+  }catch(err){
+    showToast('🚫 ' + err.message);
+    filteredAuditLog = [];
+  }
+  auditPageNum = 1;
+  renderAuditTable();
+}
+
+let auditPageNum = 1;
+
+function goToAuditPage(n){
+  auditPageNum = n;
+  renderAuditTable();
+}
+
+function renderAuditTable(){
+  const body = document.getElementById('auditTableBody');
+  const noRes = document.getElementById('auditNoResults');
+  const countTag = document.getElementById('auditCount');
+  body.innerHTML = "";
+  countTag.textContent = `${filteredAuditLog.length} entries`;
+  if(!filteredAuditLog.length){
+    noRes.style.display = 'block';
+    renderPaginationControls('auditPagination', 0, 1, 'goToAuditPage');
+    return;
+  }
+  noRes.style.display = 'none';
+  const totalPages = Math.max(1, Math.ceil(filteredAuditLog.length / PAGE_SIZE));
+  if(auditPageNum > totalPages) auditPageNum = totalPages;
+  const start = (auditPageNum - 1) * PAGE_SIZE;
+  filteredAuditLog.slice(start, start + PAGE_SIZE).forEach(e=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td style="white-space:nowrap;">${fmtTime(e.time)}</td><td>${e.user}</td>
+      <td><span class="badge Closed">${e.action}</span></td><td>${e.details}</td>`;
+    body.appendChild(tr);
+  });
+  renderPaginationControls('auditPagination', filteredAuditLog.length, auditPageNum, 'goToAuditPage');
+}
+
+function resetAuditFilters(){
+  document.getElementById('aSearch').value = "";
+  document.getElementById('aAction').value = "";
+  document.getElementById('aDateFrom').value = "";
+  document.getElementById('aDateTo').value = "";
+  applyAuditFilters();
+}
+
+function exportAuditCSV(){
+  if(!filteredAuditLog.length){ showToast('No log entries to export.'); return; }
+  const header = ["Timestamp","User","Action","Details"];
+  const rows = filteredAuditLog.map(e=>[fmtTime(e.time), e.user, e.action, e.details]);
+  const csv = [header, ...rows].map(row=>row.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob = new Blob([csv], {type:"text/csv"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = "audit_log.csv"; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportAuditExcel(){
+  if(!filteredAuditLog.length){ showToast('No log entries to export.'); return; }
+  const header = ["Timestamp","User","Action","Details"];
+  const rows = filteredAuditLog.map(e=>[fmtTime(e.time), e.user, e.action, e.details]);
+  const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
+  ws['!cols'] = [{wch:20},{wch:12},{wch:16},{wch:60}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Audit Log");
+  XLSX.writeFile(wb, "audit_log.xlsx");
+}
+
+function clearAuditLog(){
+  showToast('🔒 Audit log tidak bisa dihapus dalam mode database — data ini adalah jejak audit resmi.');
+}
+
+document.getElementById('aSearch').addEventListener('input', applyAuditFilters);
+document.getElementById('aAction').addEventListener('change', applyAuditFilters);
+document.getElementById('aDateFrom').addEventListener('change', applyAuditFilters);
+document.getElementById('aDateTo').addEventListener('change', applyAuditFilters);
+
+/* ---- Pulihkan sesi kalau sudah login sebelumnya (cookie PHP session masih aktif) ---- */
+(async function restoreSession(){
+  try{
+    const json = await apiFetch('accounts.php', { method:'POST', body: JSON.stringify({ action:'me' }) });
+    if(json && json.user){
+      currentUser = json.user;
+      document.getElementById('authGate').style.display = 'none';
+      document.getElementById('appRoot').style.display = '';
+      renderUserChrome();
+      applyRolePermissions();
+      await loadRequisitionsFromServer();
+      startBadgePolling();
+    }
+  }catch(err){
+    // Backend belum bisa dihubungi atau belum ada sesi aktif — tampilkan halaman Login seperti biasa.
+  }
+})();
+</script>
+
+</body>
+</html>
